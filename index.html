@@ -113,6 +113,16 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .pl button{border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px 22px;font-size:20px;background:var(--ink);color:var(--on-ink)}
 
 .card.music{position:relative}
+/* music-app styling around the (always visible) video */
+.music .video{border:0;border-radius:16px;background:#111;box-shadow:0 10px 24px -12px rgba(40,25,15,.55)}
+.music .np-meta{margin-top:12px;min-width:0}
+.music .np-meta .track{margin-top:0;font-size:19px;font-weight:500}
+.music .np-meta .artist{font-size:14px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:17px}
+.music .progress{margin-top:8px}
+.music .bar{height:5px;cursor:pointer;touch-action:none}
+.music .bar::before{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}
+.music .bar b{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--ink);left:0}
+.music .controls{gap:22px}
 .inlist{flex:1;min-height:0;overflow-y:auto;margin:2px -8px -8px;border-top:1px solid var(--soft);padding-top:6px;-webkit-overflow-scrolling:touch}
 .inlist:empty{display:none}
 .inlist .r{padding:7px 8px;border-bottom:0}
@@ -319,8 +329,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <form class="pl" id="plform"><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
       <div class="results" id="results" hidden></div>
       <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Search below to start</span></div></div>
-      <div class="track" id="track">Nothing playing</div>
-      <div class="progress"><span id="t-cur">0:00</span><div class="bar"><i id="t-bar"></i></div><span id="t-dur">0:00</span></div>
+      <div class="np-meta"><div class="track" id="track">Nothing playing</div><div class="artist" id="artist"></div></div>
+      <div class="progress"><span id="t-cur">0:00</span><div class="bar" id="seek" role="slider" aria-label="Seek"><i id="t-bar"></i><b id="t-knob"></b></div><span id="t-dur">0:00</span></div>
       <div class="controls">
         <button class="round small" id="shufbtn" aria-label="Shuffle" aria-pressed="false"><svg class="i"><use href="#shuffle"/></svg></button>
         <button class="round" id="prevbtn" aria-label="Previous"><svg class="i"><use href="#prev"/></svg></button>
@@ -550,7 +560,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       if(player){try{player.destroy()}catch(e){}player=null;ready=false;var old=$('#yt');if(old)old.parentNode.removeChild(old);$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>')}
       var opts={host:'https://www.youtube.com',playerVars:vars,events:{
           onReady:function(){ready=true;player.setVolume(+$('#volume').value);reShuffle();if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
-          onStateChange:function(e){setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;nameFromPlayer(d)}},
+          onStateChange:function(e){setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;$('#artist').textContent=d.author||'';nameFromPlayer(d)}},
           onError:function(e){$('#track').textContent='Can\'t play this here (error '+e.data+')';toast('Skipping: YouTube error '+e.data);setTimeout(function(){player.nextVideo()},1500)}
         }};
       if(p0&&p0.v){opts.videoId=p0.v;vars.list=p0.list;vars.listType='playlist'}
@@ -664,7 +674,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   $('#prevbtn').onclick=function(){ready?player.previousVideo():needPl()};
   $('#volume').addEventListener('input',function(){ready&&player.setVolume(+this.value)});
   setInterval(function(){if(!ready||!player.getDuration)return;var c=player.getCurrentTime(),d=player.getDuration();
-    $('#t-cur').textContent=mmss(c);$('#t-dur').textContent=mmss(d);$('#t-bar').style.right=(d?100-c/d*100:100)+'%'},1000);
+    $('#t-cur').textContent=mmss(c);$('#t-dur').textContent=mmss(d);$('#t-bar').style.right=(d?100-c/d*100:100)+'%';$('#t-knob').style.left=(d?c/d*100:0)+'%'},1000);
+  /* tap or drag the progress bar to jump */
+  (function(){var bar=$('#seek'),drag=false;
+    function at(e){var r=bar.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX);return Math.max(0,Math.min(1,(x-r.left)/r.width))}
+    function go(e){if(!ready||!player.getDuration)return;var d=player.getDuration();if(!d)return;var f=at(e);$('#t-bar').style.right=(100-f*100)+'%';$('#t-knob').style.left=f*100+'%';return f*d}
+    bar.addEventListener('pointerdown',function(e){drag=true;try{bar.setPointerCapture(e.pointerId)}catch(x){}go(e)});
+    bar.addEventListener('pointermove',function(e){if(drag)go(e)});
+    bar.addEventListener('pointerup',function(e){if(!drag)return;drag=false;var t=go(e);if(t!=null)player.seekTo(t,true)});
+  })();
 
   /* Sliders: fill + minus/plus buttons */
   function fill(r){r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%')}
