@@ -369,7 +369,7 @@ button:active{transform:scale(.93)}
       <div class="slider">
         <svg class="i"><use href="#vol"/></svg>
         <button class="pm" data-step="-3" data-for="volume" aria-label="Volume down"><svg class="i"><use href="#minus"/></svg></button>
-        <input type="range" id="volume" min="0" max="100" value="55" aria-label="Volume">
+        <input type="range" id="volume" min="0" max="100" value="10" aria-label="Volume">
         <button class="pm" data-step="3" data-for="volume" aria-label="Volume up"><svg class="i"><use href="#plus"/></svg></button>
       </div>
       <div class="inlist" id="inlist"></div>
@@ -603,7 +603,7 @@ button:active{transform:scale(.93)}
       if(player){try{player.destroy()}catch(e){}player=null;ready=false;var old=$('#yt');if(old)old.parentNode.removeChild(old);$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>')}
       var opts={host:'https://www.youtube.com',playerVars:vars,events:{
           onReady:function(){ready=true;player.setVolume(+$('#volume').value);reShuffle();if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
-          onStateChange:function(e){setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;$('#artist').textContent=d.author||'';nameFromPlayer(d)}},
+          onStateChange:function(e){if(e.data!==3)setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;$('#artist').textContent=d.author||'';nameFromPlayer(d)}},
           onError:function(e){if(e.data===2&&lastWhat&&!retried){retried=true;$('#track').textContent='Retrying…';var w=lastWhat;w.cue=false;setTimeout(function(){play(w)},1500);return}
             $('#track').textContent='Can\'t play this here (error '+e.data+')';toast('Skipping: YouTube error '+e.data);setTimeout(function(){player.nextVideo()},1500)}
         }};
@@ -717,8 +717,11 @@ button:active{transform:scale(.93)}
   })();
 
   function needPl(){toast(ready?'Search for something first':(PL||pending?'Player still loading':'Search or paste a playlist first'));return false}
+  /* Play/pause answers instantly: flip the icon first, then tell YouTube (the tablet can take a second or two).
+     Uses what the button shows, so a tap while buffering pauses instead of being ignored. */
   $('#playbtn').onclick=function(){if(!ready||!player.getPlayerState)return needPl();
-    player.getPlayerState()===1?player.pauseVideo():player.playVideo()};
+    var playing=this.getAttribute('aria-label')==='Pause';setPlayIcon(!playing);
+    try{playing?player.pauseVideo():player.playVideo()}catch(e){}};
   $('#nextbtn').onclick=function(){ready?player.nextVideo():needPl()};
   $('#shufbtn').setAttribute('aria-pressed',SHUF);
   $('#shufbtn').onclick=function(){SHUF=!SHUF;this.setAttribute('aria-pressed',SHUF);try{localStorage.setItem('shuffle',SHUF?'1':'0')}catch(e){}
