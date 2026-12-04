@@ -321,9 +321,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   (function(){var n=new Date(),t=new Date(n);t.setHours(4,0,0,0);if(t<=n)t.setDate(t.getDate()+1);
     setTimeout(function(){location.reload()},t-n)})();
 
-  /* Wi-Fi / Bluetooth: the kiosk app won't open Android settings from a page, so show the quickest way instead */
+  /* Wi-Fi / Bluetooth: open Android's own panels (needs Webview Kiosk "Allow Other URL Schemes" on); tip if blocked */
   window.openSettings=function(which){
-    toast(which==='wifi'?'Swipe down from the top, then press and hold Wi-Fi':'Swipe down from the top, then press and hold Bluetooth');
+    var url=which==='wifi'?'intent:#Intent;action=android.settings.panel.action.WIFI;end':'intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end';
+    var left=false,h=function(){left=true};document.addEventListener('visibilitychange',h,{once:true});
+    try{location.href=url}catch(e){}
+    setTimeout(function(){if(!left&&!document.hidden)toast(which==='wifi'?'Couldn\'t open Wi-Fi. Swipe down, hold Wi-Fi':'Couldn\'t open Bluetooth. Swipe down, hold Bluetooth')},1500);
   };
 
   /* Clock */
