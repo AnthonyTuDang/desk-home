@@ -194,17 +194,17 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .dots button{width:8px;height:8px;border-radius:50%;background:var(--line);opacity:.3;padding:0}
 .dots button[aria-current="true"]{opacity:.85}
 /* Flip clock */
-.clockpage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;box-sizing:border-box;padding:40px}
+.clockpage{--fh:400px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;box-sizing:border-box;padding:30px 40px 34px}
 .flipwrap{display:flex;gap:36px;padding:26px;border-radius:44px;background:#F4F1EE;box-shadow:0 2px 0 rgba(0,0,0,.04)}
 :root[data-dim="1"] .flipwrap{background:#1A1512}
-.flip{position:relative;width:440px;height:470px;border-radius:30px;background:#171717;color:#D8D4D0;perspective:1400px;
-  font-family:var(--display);font-weight:500;font-size:290px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.flip{position:relative;width:390px;height:var(--fh);border-radius:30px;background:#171717;color:#D8D4D0;perspective:1400px;
+  font-family:var(--display);font-weight:500;font-size:250px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .flip .half{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:#171717}
 .flip .top{top:0;border-radius:30px 30px 0 0}
 .flip .bot{top:50%;border-radius:0 0 30px 30px}
-.flip .half span{position:absolute;left:0;right:0;height:470px;display:flex;align-items:center;justify-content:center}
-.flip .bot span{top:-235px}
-.flip .half span{padding-top:.14em;box-sizing:border-box}
+.flip .half span{position:absolute;left:0;right:0;height:var(--fh);display:flex;align-items:center;justify-content:center}
+.flip .bot span{top:calc(var(--fh) / -2)}
+.flip .half span{padding-top:.06em;box-sizing:border-box}
 .flip .top span{top:0}
 .flip::after{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:#F4F1EE;z-index:3}
 :root[data-dim="1"] .flip::after{background:#1A1512}
@@ -217,7 +217,27 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 @keyframes fl1{to{transform:rotateX(-90deg)}}
 @keyframes fl2{to{transform:rotateX(0)}}
 .flip em{position:absolute;left:26px;bottom:22px;font-style:normal;font-size:26px;font-weight:500;letter-spacing:.04em;z-index:4;color:#D8D4D0}
-.clock-date{font-family:var(--display);font-weight:300;font-size:34px;color:var(--ink)}
+.clock-date{font-family:var(--display);font-weight:300;font-size:30px;color:var(--ink)}
+/* Widgets under the clock */
+.widgets{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:18px;width:100%;max-width:1080px}
+.wg{border:var(--stroke) solid var(--line);border-radius:var(--r-card);background:var(--panel);padding:16px 20px;display:flex;align-items:center;gap:16px;min-width:0;min-height:96px;box-sizing:border-box}
+.wg .label{margin:0 0 4px}
+.wg-main{flex:1;min-width:0}
+.wg-big{font-family:var(--display);font-weight:300;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.wg-sub{font-size:14px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg-wx svg.i{width:48px;height:48px;stroke-width:1.2}
+.wg-np .t{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wg-np .ctl{display:flex;gap:10px;flex:none}
+.wg-np .round{width:46px;height:46px}
+.wg-np .round.big{width:56px;height:56px}
+.wg-np .round svg.i{width:22px;height:22px}
+.wg-tm .pre{display:flex;gap:6px;margin-top:8px}
+.wg-tm .pre button{border:var(--stroke) solid var(--soft);border-radius:999px;padding:4px 10px;font-size:13px}
+.wg-tm .pre button[aria-pressed="true"]{border-color:var(--line);background:var(--soft)}
+.wg-tm .go{width:56px;height:56px;flex:none}
+.wg-tm.run .wg-big{color:var(--ink)}
+.wg-tm.done{animation:pulse 1s ease-in-out 6}
+@keyframes pulse{50%{background:var(--soft)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.flip.go .flap1,.flip.go .flap2{animation:none;visibility:hidden}}
 </style>
 
@@ -260,6 +280,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <header class="top">
     <h1>Desk</h1>
     <div class="tools">
+      <button class="status" id="tm-mini" hidden aria-label="Focus timer, open clock screen"></button>
       <span class="status" id="battery"><svg class="i"><use href="#batt"/></svg><span>Plugged in</span></span>
       <button aria-label="Refresh page" onclick="location.reload()"><svg class="i"><use href="#reload"/></svg></button>
       <button aria-label="Edit layout" onclick="toast('Layout editing comes later')"><svg class="i"><use href="#pen"/></svg></button>
@@ -364,6 +385,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <div class="flip" id="fm"><div class="half top"><span></span></div><div class="half bot"><span></span></div><div class="half top flap1"><span></span></div><div class="half bot flap2"><span></span></div></div>
   </div>
   <div class="clock-date" id="cdate"></div>
+  <div class="widgets">
+    <div class="wg wg-wx"><svg class="i" id="w-icon"><use href="#cloud"/></svg><div class="wg-main"><p class="label" id="w-place">Weather</p><div class="wg-big" id="w-temp">--°</div><div class="wg-sub" id="w-desc"></div></div></div>
+    <div class="wg wg-np"><div class="wg-main"><p class="label">Now playing</p><div class="t" id="np-t">Nothing playing</div></div>
+      <div class="ctl"><button class="round" id="np-prev" aria-label="Previous"><svg class="i"><use href="#prev"/></svg></button><button class="round big" id="np-play" aria-label="Play"><svg class="i"><use href="#play"/></svg></button><button class="round" id="np-next" aria-label="Next"><svg class="i"><use href="#next"/></svg></button></div></div>
+    <div class="wg wg-tm" id="tm"><div class="wg-main"><p class="label">Focus timer</p><div class="wg-big" id="tm-t">25:00</div>
+      <div class="pre"><button data-min="5" aria-pressed="false">5</button><button data-min="15" aria-pressed="false">15</button><button data-min="25" aria-pressed="true">25</button><button data-min="50" aria-pressed="false">50</button></div></div>
+      <button class="round big go" id="tm-go" aria-label="Start timer"><svg class="i"><use href="#play"/></svg></button></div>
+  </div>
 </section>
 </div>
 <nav class="dots" id="dots" aria-label="Screens"><button aria-label="Home screen" aria-current="true"></button><button aria-label="Clock screen" aria-current="false"></button></nav>
@@ -443,6 +472,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     $('#wx-desc').textContent=k[1];
     $('#unit').textContent=deg(c.temperature_2m)+'°';
     $('#hilo').textContent='H '+deg(wx.daily.temperature_2m_max[0])+'° · L '+deg(wx.daily.temperature_2m_min[0])+'°';
+    $('#w-icon').innerHTML='<use href="#'+k[0]+'"/>';$('#w-temp').textContent=deg(c.temperature_2m)+'°';$('#w-desc').textContent=k[1]+' · '+$('#hilo').textContent;$('#w-place').textContent=PLACE;
     var ht=wx.hourly.time, now=c.time.slice(0,13), i=0;
     for(var j=0;j<ht.length;j++){if(ht[j].slice(0,13)===now){i=j;break}}
     var out=[];
@@ -655,6 +685,31 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     document.documentElement.setAttribute('data-dim',(k==='bed'||k==='off')?'1':'0');
     toast(s.textContent.trim()+' scene (preview only)');
   }});
+
+  /* Clock screen: mini music controls mirror the main player */
+  $('#np-prev').onclick=function(){$('#prevbtn').click()};
+  $('#np-next').onclick=function(){$('#nextbtn').click()};
+  $('#np-play').onclick=function(){$('#playbtn').click()};
+  function syncNp(){var t=$('#track').textContent,lab=$('#playbtn').getAttribute('aria-label');
+    if($('#np-t').textContent!==t)$('#np-t').textContent=t;
+    if($('#np-play').getAttribute('aria-label')!==lab){$('#np-play').setAttribute('aria-label',lab);$('#np-play').innerHTML='<svg class="i"><use href="#'+(lab==='Pause'?'pause':'play')+'"/></svg>'}}
+  setInterval(syncNp,1000);
+
+  /* Focus timer: pick 5/15/25/50 minutes, start/pause, soft chime at the end */
+  var tmMin=25,tmLeft=25*60,tmEnd=0,tmRun=false,tmIv=null;
+  try{tmMin=+localStorage.getItem('tmMin')||25;tmLeft=tmMin*60}catch(e){}
+  function tmShow(){var s=Math.max(0,Math.round(tmLeft));$('#tm-t').textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);
+    $$('#tm .pre button').forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.min===tmMin)});
+    $('#tm-go').innerHTML='<svg class="i"><use href="#'+(tmRun?'pause':'play')+'"/></svg>';$('#tm-go').setAttribute('aria-label',tmRun?'Pause timer':'Start timer');
+    $('#tm').classList.toggle('run',tmRun);var mini=$('#tm-mini');mini.hidden=!tmRun;if(tmRun)mini.textContent='Focus '+$('#tm-t').textContent}
+  function chime(){try{var A=window.AudioContext||window.webkitAudioContext,a=new A();[0,.35,.7].forEach(function(t){var o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);
+    g.gain.setValueAtTime(0,a.currentTime+t);g.gain.linearRampToValueAtTime(.25,a.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.start(a.currentTime+t);o.stop(a.currentTime+t+.32)})}catch(e){}}
+  function tmTick(){tmLeft=(tmEnd-Date.now())/1000;if(tmLeft<=0){tmRun=false;clearInterval(tmIv);tmLeft=tmMin*60;tmShow();
+      $('#tm').classList.remove('done');void $('#tm').offsetWidth;$('#tm').classList.add('done');chime();toast('Time\'s up, take a break');return}tmShow()}
+  $('#tm-go').onclick=function(){if(tmRun){tmRun=false;clearInterval(tmIv);tmLeft=(tmEnd-Date.now())/1000}else{tmRun=true;tmEnd=Date.now()+tmLeft*1000;tmIv=setInterval(tmTick,500);$('#tm').classList.remove('done')}tmShow()};
+  $$('#tm .pre button').forEach(function(b){b.onclick=function(){tmMin=+b.dataset.min;tmRun=false;clearInterval(tmIv);tmLeft=tmMin*60;try{localStorage.setItem('tmMin',tmMin)}catch(e){}tmShow()}});
+  $('#tm-mini').onclick=function(){goPage(1)};
+  tmShow();
 
   /* Battery status, where the browser shares it */
   try{ if(navigator.getBattery){navigator.getBattery().then(function(b){
