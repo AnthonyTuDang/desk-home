@@ -62,6 +62,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .hour b{font-weight:600;color:var(--ink);font-size:15px}
 .hour svg.i{width:22px;height:22px;color:var(--ink)}
 .note{font-size:12px;color:var(--muted);margin-top:auto;padding-top:12px}
+.days{margin-top:14px;padding-top:6px;border-top:1px solid var(--soft);display:grid;align-content:space-evenly;flex:1;min-height:0}
+.day{display:grid;grid-template-columns:52px 26px 34px 1fr 34px;align-items:center;gap:10px;font-size:15px;font-variant-numeric:tabular-nums;padding:5px 0}
+.day svg.i{width:22px;height:22px}
+.day .lo{color:var(--muted);text-align:right}
+.day .rng{height:5px;border-radius:5px;background:var(--soft);position:relative}
+.day .rng i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--ink)}
 
 /* Connection pills */
 .pills{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -146,14 +152,20 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 
 /* Lights */
 .plugs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.plug{border:var(--stroke) solid var(--line);border-radius:18px;padding:14px 10px 12px;display:grid;justify-items:center;gap:8px;font-size:14px;transition:background .25s,color .25s}
+.plug{border:var(--stroke) solid var(--line);border-radius:18px;padding:22px 10px 18px;display:grid;justify-items:center;align-content:center;gap:10px;font-size:16px;transition:background .25s,color .25s}
+.plug svg.i{width:34px;height:34px}
 .plug small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .plug[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
 .plug[aria-pressed="true"] small{color:var(--on-ink);opacity:.75}
-.scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:20px;padding-top:16px;border-top:1px solid var(--soft)}
-.scene{display:grid;justify-items:center;gap:6px;padding:8px 2px;border-radius:16px;font-size:14px;border:var(--stroke) solid transparent}
+.scenes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;padding-top:18px;border-top:1px solid var(--soft)}
+.scene{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;font-size:17px;border:var(--stroke) solid var(--soft);text-align:left}
+.scene svg.i{width:28px;height:28px}
+.scenes-label{margin:18px 0 0}
+.lights .plugs{flex:1 1 0;min-height:110px;max-height:190px}
+.lights .scenes{flex:1 1 0;min-height:120px;max-height:210px;grid-auto-rows:1fr}
 .scene[aria-pressed="true"]{border-color:var(--line);background:var(--soft)}
-.bulbs{margin-top:auto;padding-top:16px}
+.bulbs{margin-top:auto;padding-top:16px;border-top:1px solid var(--soft)}
+.label .soon{font-style:normal;text-transform:none;letter-spacing:0;margin-left:6px;opacity:.8}
 .bulbs .label{display:flex;justify-content:space-between;margin-bottom:0}
 .bulbs .label em{font-style:normal;text-transform:none;letter-spacing:0}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--on-ink);
@@ -236,6 +248,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
         </div>
       </div>
       <div class="hours" id="hours"></div>
+      <div class="days" id="days"></div>
       <div class="note" id="wx-note">Live from Open-Meteo. Tap the temperature for °F / °C.</div>
     </div>
   </section>
@@ -273,13 +286,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <!-- Column 3: lights -->
   <section class="col lights">
     <div class="card">
-      <p class="label">Smart plugs · preview until Vancouver</p>
+      <p class="label">Smart plugs <em class="soon">preview until Vancouver</em></p>
       <div class="plugs">
         <button class="plug" aria-pressed="true" data-name="Desk lamp"><svg class="i"><use href="#lamp"/></svg>Desk lamp<small>On</small></button>
         <button class="plug" aria-pressed="false" data-name="Fairy lights"><svg class="i"><use href="#string"/></svg>Fairy lights<small>Off</small></button>
         <button class="plug" aria-pressed="false" data-name="Fan"><svg class="i"><use href="#fan"/></svg>Fan<small>Off</small></button>
       </div>
-      <div class="scenes">
+      <p class="label scenes-label">Scenes</p>
+      <div class="scenes" style="margin-top:10px;padding-top:0;border-top:0">
         <button class="scene" aria-pressed="true" data-scene="day"><svg class="i"><use href="#sun"/></svg>Daytime</button>
         <button class="scene" aria-pressed="false" data-scene="night"><svg class="i"><use href="#moon"/></svg>Evening</button>
         <button class="scene" aria-pressed="false" data-scene="bed"><svg class="i"><use href="#lamp"/></svg>Bedtime</button>
@@ -344,7 +358,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   var LAT=47.61, LON=-122.33, PLACE='Seattle';
   var URL='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+
     '&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code'+
-    '&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=2';
+    '&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=auto&forecast_days=6';
   var wx=null, useC=false;
   try{useC=localStorage.getItem('useC')==='1'}catch(e){}
   function code(c){
@@ -373,6 +387,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     for(var n=1;n<=5;n++){var x=i+n*2;if(x>=ht.length)break;
       out.push('<div class="hour">'+hr(ht[x])+'<svg class="i"><use href="#'+code(wx.hourly.weather_code[x])[0]+'"/></svg><b>'+deg(wx.hourly.temperature_2m[x])+'°</b></div>')}
     $('#hours').innerHTML=out.join('');
+    var dd=wx.daily, mx=dd.temperature_2m_max, mn=dd.temperature_2m_min, dc=dd.weather_code||[];
+    var lo=Math.min.apply(null,mn.slice(0,6)), hi=Math.max.apply(null,mx.slice(0,6)), span=(hi-lo)||1, rows=[];
+    for(var q=0;q<Math.min(6,dd.time.length);q++){
+      var nm=q===0?'Today':new Date(dd.time[q]+'T12:00').toLocaleDateString('en-US',{weekday:'short'});
+      rows.push('<div class="day"><span>'+nm+'</span><svg class="i"><use href="#'+code(dc[q])[0]+'"/></svg><span class="lo">'+deg(mn[q])+'°</span>'+
+        '<div class="rng"><i style="left:'+((mn[q]-lo)/span*100)+'%;right:'+((hi-mx[q])/span*100)+'%"></i></div><span>'+deg(mx[q])+'°</span></div>')}
+    $('#days').innerHTML=dc.length?rows.join(''):'';
   }
   function loadWx(){
     var r=new XMLHttpRequest();
@@ -492,7 +513,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   function kind(it){return it.list?(/^RD/.test(it.list)?'Mix':'Playlist'):'Video'}
   function rowsHtml(){return myList.map(function(it,i){
       return '<button class="r" data-m="'+i+'" aria-current="'+(itemKey(it)===curKey)+'">'+thumb(it)+'<span>'+esc(it.name||it.v||'Untitled')+'<small>'+kind(it)+'</small></span></button>'}).join('')}
-  function drawInline(){var el=$('#inlist');if(!el)return;el.innerHTML=myList.length?('<div class="r-head">My list · '+myList.length+'</div>'+rowsHtml()):''}
+  function drawInline(){var el=$('#inlist');if(!el)return;
+    if($('#track').textContent==='Nothing playing'){myList.forEach(function(x){if(itemKey(x)===curKey&&x.name)$('#track').textContent=x.name})}el.innerHTML=myList.length?('<div class="r-head">My list · '+myList.length+'</div>'+rowsHtml()):''}
   function drawList(){drawInline();
     var box=$('#results');
     if(!myList.length){box.innerHTML='<button class="r-close">Close</button><p class="r-none">Nothing added yet.<br>Add links to playlists.json on GitHub.</p>';return}
