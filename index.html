@@ -1,0 +1,462 @@
+<title>Desk Control Center</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Layout: one landscape screen (1280x800), three columns of outlined panels:
+   time + weather | connections + music | lights. Stacks to one column on phones.
+   Deliberately single look (warm peach paper), with a dimmed "night" variant. */
+:root{
+  --paper:#F5D7C1;      /* screen background, warm peach */
+  --panel:#F8E2D1;      /* slightly lifted panel fill */
+  --ink:#3A2C25;        /* text + line icons */
+  --muted:#8C6E5E;      /* secondary text */
+  --line:#4B3A31;       /* outlines */
+  --soft:#E9C3A8;       /* slider track, pressed fill */
+  --on-ink:#F8E2D1;     /* text on dark (active) fills */
+  --display:"Roboto","Segoe UI",system-ui,sans-serif;
+  --body:"Roboto","Segoe UI",system-ui,sans-serif;
+  --r-card:22px; --r-pill:999px; --stroke:1.4px;
+  color-scheme:light;
+}
+:root[data-dim="1"]{
+  --paper:#2B211C; --panel:#33281F; --ink:#F2CDB2; --muted:#A88A76;
+  --line:#C9A58C; --soft:#4A3A30; --on-ink:#2B211C;
+}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-weight:400;
+  transition:background .6s,color .6s;-webkit-tap-highlight-color:transparent}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(--line);outline-offset:3px}
+
+.screen{box-sizing:border-box;min-height:100%;display:grid;grid-template-columns:1.05fr 1fr 1.15fr;
+  grid-template-rows:auto 1fr;gap:20px;padding-block:22px 26px;
+  padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+.top h1{margin:0;font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.01em}
+.top .tools{display:flex;align-items:center;gap:18px;color:var(--ink)}
+.top .status{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.col{display:grid;gap:20px;grid-template-rows:auto 1fr;min-width:0}
+.col.lights{grid-template-rows:1fr}
+.col>.card:last-child{display:flex;flex-direction:column}
+
+.card{border:var(--stroke) solid var(--line);border-radius:var(--r-card);background:var(--panel);padding:20px 22px;min-width:0;transition:background .6s,border-color .6s}
+.label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+
+/* Clock */
+.clock{border:0;background:none;padding:4px 4px 0}
+.time{font-family:var(--display);font-weight:100;font-size:128px;line-height:.95;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.time small{font-size:30px;font-weight:300;margin-left:8px;letter-spacing:0}
+.date{font-family:var(--display);font-weight:300;font-size:22px;margin-top:10px}
+
+/* Weather */
+.wx-now{display:flex;align-items:center;gap:18px}
+.wx-now svg.i{width:62px;height:62px;stroke-width:1.2}
+.temp{font-family:var(--display);font-weight:300;font-size:56px;line-height:1}
+.temp button{font-family:inherit;font-weight:inherit}
+.wx-desc{font-size:16px}
+.wx-sub{font-size:14px;color:var(--muted);margin-top:2px}
+.hours{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:18px;padding-top:16px;border-top:1px solid var(--soft)}
+.hour{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hour b{font-weight:600;color:var(--ink);font-size:15px}
+.hour svg.i{width:22px;height:22px;color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin-top:auto;padding-top:12px}
+
+/* Connection pills */
+.pills{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pill{display:flex;align-items:center;gap:12px;border:var(--stroke) solid var(--line);border-radius:16px;padding:14px 16px;background:var(--panel);text-align:left;min-width:0}
+.pill span{flex:1;min-width:0;font-size:16px}
+.pill small{display:block;font-size:12px;color:var(--muted)}
+
+/* Music */
+.music .now{display:flex;gap:16px;align-items:center}
+.cover{width:84px;height:84px;border-radius:16px;border:var(--stroke) solid var(--line);display:grid;place-items:center;flex:none;
+  background:repeating-linear-gradient(135deg,var(--soft) 0 6px,transparent 6px 12px)}
+.cover svg.i{width:34px;height:34px}
+.track{font-family:var(--display);font-size:22px;font-weight:400;line-height:1.2}
+.artist{color:var(--muted);font-size:15px;margin-top:4px}
+.progress{margin-top:18px;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:4px;border-radius:4px;background:var(--soft);position:relative}
+.bar i{position:absolute;inset:0 100% 0 0;background:var(--ink);border-radius:4px}
+.controls{display:flex;justify-content:center;align-items:center;gap:28px;margin:18px 0 6px}
+.round{width:54px;height:54px;border-radius:50%;border:var(--stroke) solid var(--line);display:grid;place-items:center}
+.round.big{width:70px;height:70px;background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.round.big svg.i{width:30px;height:30px}
+.open{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:auto;border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px;color:var(--ink);text-decoration:none;font-size:15px}
+
+/* Mini YouTube player */
+.video{position:relative;width:100%;padding-top:56.25%;border-radius:14px;overflow:hidden;border:var(--stroke) solid var(--line);
+  background:repeating-linear-gradient(135deg,var(--soft) 0 6px,transparent 6px 12px)}
+.video iframe,.video #yt,.vid-empty{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--muted)}
+.music .track{font-size:17px;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music .progress{margin-top:10px}
+.music .controls{margin:12px 0 2px}
+.music .slider{margin-top:6px;margin-bottom:12px}
+.pl{display:flex;gap:8px;margin-top:auto}
+.pl input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:9px 14px}
+.pl input::placeholder{color:var(--muted)}
+.pl button{border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:9px 16px;font-size:14px}
+
+.results{position:absolute;inset:0;overflow-y:auto;background:var(--panel);padding:6px;z-index:2}
+.results[hidden]{display:none}
+.r{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:6px;border-radius:10px}
+.r:active{background:var(--soft)}
+.r img{width:72px;height:54px;object-fit:cover;border-radius:6px;flex:none;background:var(--soft)}
+.r span{font-size:14px;line-height:1.25;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.r small{display:block;color:var(--muted);font-size:12px}
+.r-close{position:sticky;top:0;float:right;width:30px;height:30px;border-radius:50%;border:var(--stroke) solid var(--line);background:var(--panel);z-index:1}
+.r-none{text-align:center;color:var(--muted);margin-top:40px}
+
+/* Sliders (styled like the screenshot: minus, thick bar, plus) */
+.slider{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;margin-top:14px}
+.slider .pm{width:30px;height:30px;border-radius:50%;border:var(--stroke) solid var(--line);display:grid;place-items:center}
+.slider .pm svg.i{width:16px;height:16px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(var(--ink),var(--ink)) 0/var(--p,50%) 100% no-repeat,var(--soft)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--panel);border:var(--stroke) solid var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:var(--soft)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--panel);border:var(--stroke) solid var(--line)}
+
+/* Lights */
+.plugs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.plug{border:var(--stroke) solid var(--line);border-radius:18px;padding:14px 10px 12px;display:grid;justify-items:center;gap:8px;font-size:14px;transition:background .25s,color .25s}
+.plug small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.plug[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.plug[aria-pressed="true"] small{color:var(--on-ink);opacity:.75}
+.scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:20px;padding-top:16px;border-top:1px solid var(--soft)}
+.scene{display:grid;justify-items:center;gap:6px;padding:8px 2px;border-radius:16px;font-size:14px;border:var(--stroke) solid transparent}
+.scene[aria-pressed="true"]{border-color:var(--line);background:var(--soft)}
+.bulbs{margin-top:auto;padding-top:16px}
+.bulbs .label{display:flex;justify-content:space-between;margin-bottom:0}
+.bulbs .label em{font-style:normal;text-transform:none;letter-spacing:0}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--on-ink);
+  border-radius:var(--r-pill);padding:10px 20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+
+@media (max-width:1100px){:root:not(.fit) .screen{grid-template-columns:1fr 1fr}:root:not(.fit) .col.lights{grid-column:1/-1}:root:not(.fit) .time{font-size:96px}}
+@media (max-width:700px){
+  :root:not(.fit) .screen{grid-template-columns:1fr;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  :root:not(.fit) .time{font-size:76px}:root:not(.fit) .top .status{display:none}
+  :root:not(.fit) .scenes{grid-template-columns:repeat(2,1fr)}
+}
+:root.fit,:root.fit body{overflow:hidden}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r=".8"/></symbol>
+  <symbol id="bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5l2 2.3 3-.6.6 3 2.4 1.9-1.4 2.9 1.4 2.9-2.4 1.9-.6 3-3-.6-2 2.3-2-2.3-3 .6-.6-3L4 15.9l1.4-2.9L4 10.1l2.4-1.9.6-3 3 .6z"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M9 15l1-3 6-6 2 2-6 6z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><path d="M15 4h3l-3 3h3"/></symbol>
+  <symbol id="lamp" viewBox="0 0 24 24"><path d="M5 11a7 7 0 0 1 14 0z"/><path d="M12 11v8M8.5 20.5h7"/></symbol>
+  <symbol id="bulboff" viewBox="0 0 24 24"><path d="M9 17h6M10 20.5h4M8.5 14.5A6 6 0 1 1 15.5 14.5c-.6.6-.5 1.5-.5 2.5H9c0-1 .1-1.9-.5-2.5z"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21"/></symbol>
+  <symbol id="string" viewBox="0 0 24 24"><path d="M2 6c4 5 16 5 20 0"/><path d="M6 9v2.5M12 10.2v2.5M18 9v2.5"/><circle cx="6" cy="13.5" r="1.6"/><circle cx="12" cy="14.7" r="1.6"/><circle cx="18" cy="13.5" r="1.6"/></symbol>
+  <symbol id="fan" viewBox="0 0 24 24"><circle cx="12" cy="10" r="1.5"/><path d="M12 8.5C11 5 12 2.5 14.5 3s1.5 4-1.2 6M13.4 10.8c3.3 1.3 4.8 3.4 3 5.1s-4.1-.9-4.4-4.4M10.6 10.6C7.5 12 5 11.7 4.9 9.3s3.5-2.6 5.8-.6"/><path d="M12 11.5V21M8.5 21h7"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+  <symbol id="prev" viewBox="0 0 24 24"><path d="M6 5v14M19 5.5v13L9 12z"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M18 5v14M5 5.5v13L15 12z"/></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
+  <symbol id="vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+  <symbol id="therm" viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></symbol>
+  <symbol id="rain" viewBox="0 0 24 24"><path d="M7 15.5a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 7.5a4 4 0 0 1-.5 8z"/><path d="M8.5 18.5l-1 2.5M12.5 18.5l-1 2.5M16.5 18.5l-1 2.5"/></symbol>
+  <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8z"/></symbol>
+  <symbol id="cloudsun" viewBox="0 0 24 24"><path d="M8 5.5V4M3.5 9H2M4.8 5.8l-1-1M12.2 5.8l1-1"/><path d="M5.2 11.5A3.5 3.5 0 0 1 11 7.2"/><path d="M9 20a3.8 3.8 0 0 1-.3-7.6A5 5 0 0 1 18.2 13a3.4 3.4 0 0 1-.4 7z"/></symbol>
+  <symbol id="snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5"/></symbol>
+  <symbol id="batt" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M21.5 10.5v3M11.5 9l-2 3h3l-2 3"/></symbol>
+</svg>
+
+<main class="screen" id="screen">
+  <header class="top">
+    <h1>Desk</h1>
+    <div class="tools">
+      <span class="status" id="battery"><svg class="i"><use href="#batt"/></svg><span>Plugged in</span></span>
+      <button aria-label="Edit layout" onclick="toast('Layout editing comes later')"><svg class="i"><use href="#pen"/></svg></button>
+      <button aria-label="Settings" onclick="toast('Settings come later')"><svg class="i"><use href="#gear"/></svg></button>
+    </div>
+  </header>
+
+  <!-- Column 1: time + weather -->
+  <section class="col">
+    <div class="card clock" aria-live="off">
+      <div class="time" id="time">8:33<small>AM</small></div>
+      <div class="date" id="date">Wednesday, December 2</div>
+    </div>
+    <div class="card">
+      <p class="label" id="wx-place">Seattle · Weather</p>
+      <div class="wx-now">
+        <svg class="i" id="wx-icon"><use href="#cloud"/></svg>
+        <div>
+          <div class="temp"><button id="unit" aria-label="Switch °F / °C">--°</button></div>
+        </div>
+        <div>
+          <div class="wx-desc" id="wx-desc">Loading…</div>
+          <div class="wx-sub" id="hilo"></div>
+        </div>
+      </div>
+      <div class="hours" id="hours"></div>
+      <div class="note" id="wx-note">Live from Open-Meteo. Tap the temperature for °F / °C.</div>
+    </div>
+  </section>
+
+  <!-- Column 2: connections + music -->
+  <section class="col">
+    <div class="pills">
+      <button class="pill" onclick="toast('Swipe down from the top for Wi-Fi')"><svg class="i"><use href="#wifi"/></svg><span>Wi-Fi<small id="net">Connected</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
+      <button class="pill" onclick="toast('Swipe down from the top for Bluetooth')"><svg class="i"><use href="#bt"/></svg><span>Bluetooth<small>No speaker</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
+    </div>
+    <div class="card music">
+      <p class="label">Music</p>
+      <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Search below to start</span></div><div class="results" id="results" hidden></div></div>
+      <div class="track" id="track">Nothing playing</div>
+      <div class="progress"><span id="t-cur">0:00</span><div class="bar"><i id="t-bar"></i></div><span id="t-dur">0:00</span></div>
+      <div class="controls">
+        <button class="round" id="prevbtn" aria-label="Previous"><svg class="i"><use href="#prev"/></svg></button>
+        <button class="round big" id="playbtn" aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
+        <button class="round" id="nextbtn" aria-label="Next"><svg class="i"><use href="#next"/></svg></button>
+      </div>
+      <div class="slider">
+        <svg class="i"><use href="#vol"/></svg>
+        <button class="pm" data-step="-10" data-for="volume" aria-label="Volume down"><svg class="i"><use href="#minus"/></svg></button>
+        <input type="range" id="volume" min="0" max="100" value="55" aria-label="Volume">
+        <button class="pm" data-step="10" data-for="volume" aria-label="Volume up"><svg class="i"><use href="#plus"/></svg></button>
+      </div>
+      <form class="pl" id="plform"><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube, or paste a playlist link" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
+    </div>
+  </section>
+
+  <!-- Column 3: lights -->
+  <section class="col lights">
+    <div class="card">
+      <p class="label">Smart plugs · preview until Vancouver</p>
+      <div class="plugs">
+        <button class="plug" aria-pressed="true" data-name="Desk lamp"><svg class="i"><use href="#lamp"/></svg>Desk lamp<small>On</small></button>
+        <button class="plug" aria-pressed="false" data-name="Fairy lights"><svg class="i"><use href="#string"/></svg>Fairy lights<small>Off</small></button>
+        <button class="plug" aria-pressed="false" data-name="Fan"><svg class="i"><use href="#fan"/></svg>Fan<small>Off</small></button>
+      </div>
+      <div class="scenes">
+        <button class="scene" aria-pressed="true" data-scene="day"><svg class="i"><use href="#sun"/></svg>Daytime</button>
+        <button class="scene" aria-pressed="false" data-scene="night"><svg class="i"><use href="#moon"/></svg>Evening</button>
+        <button class="scene" aria-pressed="false" data-scene="bed"><svg class="i"><use href="#lamp"/></svg>Bedtime</button>
+        <button class="scene" aria-pressed="false" data-scene="off"><svg class="i"><use href="#bulboff"/></svg>Lights out</button>
+      </div>
+      <div class="bulbs">
+        <p class="label">Bulbs <em>once you buy them</em></p>
+        <div class="slider">
+          <svg class="i"><use href="#sun"/></svg>
+          <button class="pm" data-step="-10" data-for="bright" aria-label="Brightness down"><svg class="i"><use href="#minus"/></svg></button>
+          <input type="range" id="bright" min="1" max="100" value="80" aria-label="Brightness">
+          <button class="pm" data-step="10" data-for="bright" aria-label="Brightness up"><svg class="i"><use href="#plus"/></svg></button>
+        </div>
+        <div class="slider">
+          <svg class="i"><use href="#therm"/></svg>
+          <button class="pm" data-step="-10" data-for="warm" aria-label="Warmer"><svg class="i"><use href="#minus"/></svg></button>
+          <input type="range" id="warm" min="0" max="100" value="35" aria-label="Warmth">
+          <button class="pm" data-step="10" data-for="warm" aria-label="Cooler"><svg class="i"><use href="#plus"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+
+  /* Fit: the tablet's browser reports a ~960px-wide screen, so scale the 1280x800 layout down to fill it exactly */
+  function fitScreen(){var w=window.innerWidth,h=window.innerHeight,r=document.documentElement;
+    if(w>h&&w>=800&&w<1280){var z=Math.min(w/1280,h/800);r.classList.add('fit');r.style.zoom=z;
+      document.getElementById('screen').style.height=(h/z)+'px'}
+    else{r.classList.remove('fit');r.style.zoom='';document.getElementById('screen').style.height=''}}
+  fitScreen(); window.addEventListener('resize',fitScreen);
+
+  /* Daily refresh at 4 AM so changes published online show up without touching the tablet */
+  (function(){var n=new Date(),t=new Date(n);t.setHours(4,0,0,0);if(t<=n)t.setDate(t.getDate()+1);
+    setTimeout(function(){location.reload()},t-n)})();
+
+  /* Clock */
+  function tick(){
+    var d=new Date(), h=d.getHours(), m=d.getMinutes(), ap=h<12?'AM':'PM';
+    h=h%12||12;
+    $('#time').innerHTML=h+':'+(m<10?'0':'')+m+'<small>'+ap+'</small>';
+    $('#date').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  }
+  tick(); setInterval(tick,10000);
+
+  /* Weather: Open-Meteo, no key. Seattle for now; change LAT/LON for Vancouver (49.27, -123.00). */
+  var LAT=47.61, LON=-122.33, PLACE='Seattle';
+  var URL='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+
+    '&current=temperature_2m,weather_code&hourly=temperature_2m,weather_code'+
+    '&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=2';
+  var wx=null, useC=false;
+  try{useC=localStorage.getItem('useC')==='1'}catch(e){}
+  function code(c){
+    if(c===0)return['sun','Clear'];
+    if(c<=2)return['cloudsun','Partly cloudy'];
+    if(c===3)return['cloud','Cloudy'];
+    if(c===45||c===48)return['cloud','Fog'];
+    if(c>=51&&c<=57)return['rain','Drizzle'];
+    if((c>=61&&c<=67)||(c>=80&&c<=82))return['rain',c===61||c===80?'Light rain':'Rain'];
+    if((c>=71&&c<=77)||c===85||c===86)return['snow','Snow'];
+    if(c>=95)return['rain','Thunderstorm'];
+    return['cloud','—'];
+  }
+  function deg(f){return Math.round(useC?(f-32)*5/9:f)}
+  function hr(t){var h=+t.slice(11,13);return (h%12||12)+(h<12?'a':'p')}
+  function drawWx(){
+    if(!wx)return;
+    var c=wx.current, k=code(c.weather_code);
+    $('#wx-icon').innerHTML='<use href="#'+k[0]+'"/>';
+    $('#wx-desc').textContent=k[1];
+    $('#unit').textContent=deg(c.temperature_2m)+'°';
+    $('#hilo').textContent='H '+deg(wx.daily.temperature_2m_max[0])+'° · L '+deg(wx.daily.temperature_2m_min[0])+'°';
+    var ht=wx.hourly.time, now=c.time.slice(0,13), i=0;
+    for(var j=0;j<ht.length;j++){if(ht[j].slice(0,13)===now){i=j;break}}
+    var out=[];
+    for(var n=1;n<=5;n++){var x=i+n*2;if(x>=ht.length)break;
+      out.push('<div class="hour">'+hr(ht[x])+'<svg class="i"><use href="#'+code(wx.hourly.weather_code[x])[0]+'"/></svg><b>'+deg(wx.hourly.temperature_2m[x])+'°</b></div>')}
+    $('#hours').innerHTML=out.join('');
+  }
+  function loadWx(){
+    var r=new XMLHttpRequest();
+    r.open('GET',URL);r.timeout=15000;
+    r.onload=function(){
+      if(r.status!==200){fail();return}
+      try{wx=JSON.parse(r.responseText)}catch(e){fail();return}
+      try{localStorage.setItem('wx',r.responseText)}catch(e){}
+      var d=new Date();
+      $('#wx-note').textContent='Updated '+((d.getHours()%12)||12)+':'+(d.getMinutes()<10?'0':'')+d.getMinutes()+'. Tap the temperature for °F / °C.';
+      drawWx();
+    };
+    r.onerror=r.ontimeout=fail;
+    r.send();
+  }
+  function fail(){
+    $('#wx-note').textContent='Weather offline, showing the last forecast. Retrying.';
+    if(!wx){$('#wx-desc').textContent='No connection'}
+  }
+  try{var cached=localStorage.getItem('wx');if(cached){wx=JSON.parse(cached);drawWx()}}catch(e){}
+  $('#wx-place').textContent=PLACE+' · Weather';
+  $('#unit').onclick=function(){useC=!useC;try{localStorage.setItem('useC',useC?'1':'0')}catch(e){}drawWx()};
+  loadWx(); setInterval(loadWx,15*60*1000);
+
+  /* Night dim: automatic from 10 PM to 7 AM (a scene tap overrides until the next switch) */
+  var lastNight=null;
+  function autoDim(){var h=new Date().getHours(), night=(h>=22||h<7);
+    if(night!==lastNight){lastNight=night;document.documentElement.setAttribute('data-dim',night?'1':'0')}}
+  autoDim(); setInterval(autoDim,60000);
+
+  /* Wi-Fi status */
+  function net(){$('#net').textContent=navigator.onLine?'Connected':'Offline'}
+  net(); window.addEventListener('online',function(){net();loadWx()}); window.addEventListener('offline',net);
+
+  /* Toast */
+  var tt; window.toast=function(msg){var t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show')},1800)};
+
+  /* Music: YouTube player via the IFrame API (needs Wi-Fi).
+     The box below the player takes a search (needs YT_KEY) or a playlist link (public or unlisted). */
+  var YT_KEY='';   /* paste your free YouTube Data API key between the quotes */
+  var player=null, ready=false, PL='', queue=null, pending=null;
+  try{PL=localStorage.getItem('playlist')||''}catch(e){}
+  function plId(v){var m=/[?&]list=([\w-]+)/.exec(v);return m?m[1]:''}
+  function mmss(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60}
+  function setPlayIcon(on){var b=$('#playbtn');b.setAttribute('aria-label',on?'Pause':'Play');b.innerHTML='<svg class="i"><use href="#'+(on?'pause':'play')+'"/></svg>'}
+  function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
+  function apply(){ /* send what we want to play to the player */
+    if(!pending)return;
+    if(!window.YT||!YT.Player){return}
+    $('#vid-empty').style.display='none';
+    if(!player){
+      player=new YT.Player('yt',{host:'https://www.youtube.com',playerVars:{playsinline:1,rel:0,modestbranding:1},
+        events:{
+          onReady:function(){ready=true;player.setVolume(+$('#volume').value);apply()},
+          onStateChange:function(e){setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title)$('#track').textContent=d.title},
+          onError:function(e){$('#track').textContent='Can\'t play this here (error '+e.data+')';toast('Skipping: YouTube error '+e.data);setTimeout(function(){player.nextVideo()},1500)}
+        }});
+      return;
+    }
+    if(!ready)return;
+    var p=pending;pending=null;
+    if(p.list)player[p.cue?'cuePlaylist':'loadPlaylist']({listType:'playlist',list:p.list});
+    else player.loadPlaylist(p.ids,p.index||0);
+  }
+  window.onYouTubeIframeAPIReady=function(){if(PL&&!pending)pending={list:PL,cue:true};apply()};
+  (function(){var t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';
+    t.onerror=function(){$('#track').textContent='Player needs Wi-Fi'};document.head.appendChild(t)})();
+  function play(what){pending=what;apply()}
+
+  /* Search results drawn over the video area */
+  function showResults(items){
+    var box=$('#results');
+    if(!items.length){box.innerHTML='<p class="r-none">No results</p>';box.hidden=false;return}
+    queue=items.map(function(it){return it.id.videoId});
+    box.innerHTML='<button class="r-close" aria-label="Close results">✕</button>'+items.map(function(it,i){
+      return '<button class="r" data-i="'+i+'"><img loading="lazy" alt="" src="'+it.snippet.thumbnails['default'].url+'"><span>'+esc(it.snippet.title)+'<small>'+esc(it.snippet.channelTitle)+'</small></span></button>'}).join('');
+    box.hidden=false;
+  }
+  $('#results').onclick=function(e){var b=e.target.closest('button');if(!b)return;
+    $('#results').hidden=true;if(b.classList.contains('r-close'))return;
+    play({ids:queue,index:+b.dataset.i})};
+  function search(q){
+    if(!YT_KEY){toast('Search needs a YouTube API key (see YT_KEY in the file)');return}
+    toast('Searching…');
+    var r=new XMLHttpRequest();
+    r.open('GET','https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=10&q='+encodeURIComponent(q)+'&key='+YT_KEY);
+    r.timeout=15000;
+    r.onload=function(){var j;try{j=JSON.parse(r.responseText)}catch(e){}
+      if(r.status!==200||!j){toast(r.status===403?'Search limit reached for today':'Search failed');return}
+      $('#toast').classList.remove('show');showResults(j.items||[])};
+    r.onerror=r.ontimeout=function(){toast('Search needs Wi-Fi')};
+    r.send();
+  }
+  $('#plform').onsubmit=function(e){e.preventDefault();var v=$('#plinput').value.trim();if(!v)return;
+    var id=plId(v);
+    if(id){PL=id;try{localStorage.setItem('playlist',id)}catch(x){}play({list:id});toast('Playlist saved');$('#plinput').value='';return}
+    $('#plinput').blur();search(v)};
+
+  function needPl(){toast(ready?'Search for something first':(PL||pending?'Player still loading':'Search or paste a playlist first'));return false}
+  $('#playbtn').onclick=function(){if(!ready||!player.getPlayerState)return needPl();
+    player.getPlayerState()===1?player.pauseVideo():player.playVideo()};
+  $('#nextbtn').onclick=function(){ready?player.nextVideo():needPl()};
+  $('#prevbtn').onclick=function(){ready?player.previousVideo():needPl()};
+  $('#volume').addEventListener('input',function(){ready&&player.setVolume(+this.value)});
+  setInterval(function(){if(!ready||!player.getDuration)return;var c=player.getCurrentTime(),d=player.getDuration();
+    $('#t-cur').textContent=mmss(c);$('#t-dur').textContent=mmss(d);$('#t-bar').style.right=(d?100-c/d*100:100)+'%'},1000);
+
+  /* Sliders: fill + minus/plus buttons */
+  function fill(r){r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%')}
+  $$('input[type=range]').forEach(function(r){fill(r);r.addEventListener('input',function(){fill(r)})});
+  $$('.pm').forEach(function(b){b.onclick=function(){var r=document.getElementById(b.dataset.for);
+    r.value=Math.max(+r.min,Math.min(+r.max,+r.value+ +b.dataset.step));fill(r);r.dispatchEvent(new Event('input'))}});
+
+  /* Plugs: placeholder. Later each tap calls the tablet's own little server, e.g. fetch('http://127.0.0.1:8765/plug/desk-lamp/toggle') */
+  function setPlug(b,on){b.setAttribute('aria-pressed',on);b.querySelector('small').textContent=on?'On':'Off'}
+  $$('.plug').forEach(function(b){b.onclick=function(){var on=b.getAttribute('aria-pressed')!=='true';setPlug(b,on);
+    toast(b.dataset.name+' '+(on?'on':'off')+' (preview only)')}});
+
+  /* Scenes */
+  var plugs=$$('.plug'), scenes={day:[1,0,0],night:[1,1,0],bed:[0,1,0],off:[0,0,0]};
+  $$('.scene').forEach(function(s){s.onclick=function(){
+    $$('.scene').forEach(function(x){x.setAttribute('aria-pressed',x===s)});
+    var k=s.dataset.scene; scenes[k].forEach(function(on,i){setPlug(plugs[i],!!on)});
+    document.documentElement.setAttribute('data-dim',(k==='bed'||k==='off')?'1':'0');
+    toast(s.textContent.trim()+' scene (preview only)');
+  }});
+
+  /* Battery status, where the browser shares it */
+  try{ if(navigator.getBattery){navigator.getBattery().then(function(b){
+    function upd(){$('#battery span').textContent=Math.round(b.level*100)+'% · '+(b.charging?'charging':'on battery')}
+    upd(); b.addEventListener('levelchange',upd); b.addEventListener('chargingchange',upd);
+  }).catch(function(){})} }catch(e){}
+})();
+</script>
