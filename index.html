@@ -483,8 +483,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   /* Night dim: automatic from 10 PM to 7 AM (a scene tap overrides until the next switch) */
   var lastNight=null;
   function autoDim(){var h=new Date().getHours(), night=(h>=22||h<7);
-    if(night!==lastNight){lastNight=night;document.documentElement.setAttribute('data-dim',night?'1':'0')}}
-  autoDim(); setInterval(autoDim,60000);
+    if(night!==lastNight){var first=lastNight===null;lastNight=night;document.documentElement.setAttribute('data-dim',night?'1':'0');
+      if(night)goPage(1);else if(!first)goPage(0)}
+    /* at night, drift back to the clock after 3 idle minutes on the home screen */
+    else if(night&&curPage()===0&&Date.now()-lastTouch>180000)goPage(1)}
+  var lastTouch=Date.now();['touchstart','mousedown','keydown'].forEach(function(e){document.addEventListener(e,function(){lastTouch=Date.now()},{passive:true})});
+  function goPage(i){pg.scrollTo({left:i*pg.clientWidth,behavior:'smooth'})}
+  autoDim(); setInterval(autoDim,30000);
 
   /* Wi-Fi status */
   function net(){$('#net').textContent=navigator.onLine?'Connected':'Offline'}
