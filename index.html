@@ -722,10 +722,10 @@ button:active{transform:scale(.93)}
       if(player){try{player.destroy()}catch(e){}player=null;ready=false;var old=$('#yt');if(old)old.parentNode.removeChild(old);$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>')}
       var opts={host:'https://www.youtube.com',playerVars:vars,events:{
           onReady:function(){ready=true;player.setVolume(+$('#volume').value);reShuffle();if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
-          onStateChange:function(e){if(e.data===1)skips=0;if(e.data!==3)setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;$('#artist').textContent=d.author||'';nameFromPlayer(d)}},
+          onStateChange:function(e){if(e.data===1)skips=0;if(e.data===0&&onSingle()){listStep(1);return}if(e.data!==3)setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;$('#artist').textContent=d.author||'';nameFromPlayer(d)}},
           onError:function(e){if(e.data===2&&lastWhat&&!retried){retried=true;$('#track').textContent='Retrying…';var w=lastWhat;w.cue=false;setTimeout(function(){play(w)},1500);return}
             /* 150/101 = owner blocks playing outside YouTube (common when shuffle lands on another song in a Mix): skip quietly, max 6 in a row */
-            if((e.data===150||e.data===101)&&skips<6){skips++;$('#artist').textContent='Skipping a song YouTube won\'t play here…';setTimeout(function(){if(!(SHUF&&randomNext()))player.nextVideo()},300);return}
+            if((e.data===150||e.data===101)&&skips<6){skips++;$('#artist').textContent='Skipping a song YouTube won\'t play here…';setTimeout(function(){if(onSingle())listStep(1);else if(!(SHUF&&randomNext()))player.nextVideo()},300);return}
             $('#track').textContent='Can\'t play this here (error '+e.data+')';toast(skips>=6?'Several songs in a row are blocked here':'Skipping: YouTube error '+e.data);skips=0;setTimeout(function(){player.nextVideo()},1500)}
         }};
       if(p0&&p0.v){opts.videoId=p0.v;vars.list=p0.list;vars.listType='playlist'}
@@ -798,11 +798,15 @@ button:active{transform:scale(.93)}
     if(on){drawList();box.style.top=($('#plform').offsetTop+$('#plform').offsetHeight+4)+'px';box.hidden=false}else box.hidden=true}
   function playItem(i,cue){var it=myList[i];if(!it)return;shufIdx=-1;curKey=itemKey(it);setTimeout(drawInline,0);
     if(it.list){PL=it.list;PLV=it.v||'';try{localStorage.setItem('playlist',PL);localStorage.setItem('playlistV',PLV)}catch(x){}play({list:it.list,v:it.v,cue:cue})}
-    else{ /* single videos play as one queue in list order, so next/previous walk through them */
-      var singles=myList.filter(function(x){return !x.list}),ids=singles.map(function(x){return x.v});
+    else{ /* a single song plays on its own; Next/Prev and the end of the song move along My list (into Mixes too) */
       PL='';try{localStorage.setItem('playlist','');localStorage.setItem('mylistV',it.v)}catch(x){}
-      play({ids:ids,index:ids.indexOf(it.v),cue:cue})}
+      play({ids:[it.v],index:0,cue:cue})}
   }
+  function curIdx(){for(var k=0;k<myList.length;k++)if(itemKey(myList[k])===curKey)return k;return -1}
+  function onSingle(){return curKey.charAt(0)==='V'}
+  function listStep(dir){var n=myList.length;if(!n)return;var i=curIdx(),j;
+    if(SHUF&&n>1){do{j=Math.floor(Math.random()*n)}while(j===i)}else j=((i<0?0:i+dir)%n+n)%n;
+    startTap(j)}
   $('#listbtn').onclick=function(){openList(!listOpen)};
   function openSearch(on){$('#plform').hidden=!on;$('#srchbtn').setAttribute('aria-pressed',on);if(on){$('#plinput').focus()}else{$('#plinput').blur();$('#results').hidden=true}}
   $('#srchbtn').onclick=function(){openSearch($('#plform').hidden)};
@@ -848,11 +852,11 @@ button:active{transform:scale(.93)}
     /* the tablet's web view may block a start that doesn't come from a tap on the video itself */
     if(!playing)setTimeout(function(){var st=player.getPlayerState?player.getPlayerState():-1;
       if(st!==1&&st!==3){setPlayIcon(false);toast('YouTube blocked the start. Tap the red ▶ on the video once')}},3000)};
-  $('#nextbtn').onclick=function(){if(!ready)return needPl();if(!(SHUF&&randomNext()))player.nextVideo()};
+  $('#nextbtn').onclick=function(){if(!ready)return needPl();if(onSingle())return listStep(1);if(!(SHUF&&randomNext()))player.nextVideo()};
   $('#shufbtn').setAttribute('aria-pressed',SHUF);
   $('#shufbtn').onclick=function(){SHUF=!SHUF;this.setAttribute('aria-pressed',SHUF);try{localStorage.setItem('shuffle',SHUF?'1':'0')}catch(e){}
     toast(SHUF?'Shuffle on':'Shuffle off')};
-  $('#prevbtn').onclick=function(){ready?player.previousVideo():needPl()};
+  $('#prevbtn').onclick=function(){if(!ready)return needPl();if(onSingle())return listStep(-1);player.previousVideo()};
   $('#volume').addEventListener('input',function(){$('#volnum').textContent=this.value;ready&&player.setVolume(+this.value)});
   setInterval(function(){if(!ready||!player.getDuration)return;var c=player.getCurrentTime(),d=player.getDuration();
     $('#t-cur').textContent=mmss(c);$('#t-dur').textContent=mmss(d);$('#t-bar').style.right=(d?100-c/d*100:100)+'%';$('#t-knob').style.left=(d?c/d*100:0)+'%';$('#ring').style.setProperty('--prog',(d?c/d*100:0)+'%');
