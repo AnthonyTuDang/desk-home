@@ -833,12 +833,19 @@ button:active{transform:scale(.93)}
     var vd=player.getVideoData&&player.getVideoData(),lb=$('#plabel');if(vd&&vd.video_id&&lb.dataset.v!==vd.video_id){lb.dataset.v=vd.video_id;lb.src='https://i.ytimg.com/vi/'+vd.video_id+'/mqdefault.jpg';lb.hidden=false}},1000);
   $('#cuebtn').onclick=function(){if(!ready||!player.seekTo)return needPl();player.seekTo(0,true)};
   /* tap or drag the progress bar to jump */
-  (function(){var bar=$('#seek'),drag=false;
-    function at(e){var r=bar.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX);return Math.max(0,Math.min(1,(x-r.left)/r.width))}
-    function go(e){if(!ready||!player.getDuration)return;var d=player.getDuration();if(!d)return;var f=at(e);$('#t-bar').style.right=(100-f*100)+'%';$('#t-knob').style.left=f*100+'%';return f*d}
-    bar.addEventListener('pointerdown',function(e){drag=true;try{bar.setPointerCapture(e.pointerId)}catch(x){}go(e)});
-    bar.addEventListener('pointermove',function(e){if(drag)go(e)});
-    bar.addEventListener('pointerup',function(e){if(!drag)return;drag=false;var t=go(e);if(t!=null)player.seekTo(t,true)});
+  (function(){var bar=$('#seek'),drag=false,last=0;
+    /* fraction across the bar; works whether or not this browser applies the page zoom to touch coordinates */
+    function at(e){var r=bar.getBoundingClientRect(),t=e.changedTouches?e.changedTouches[0]:e,x=t.clientX,z=parseFloat(document.documentElement.style.zoom)||1;
+      if((x<r.left-14||x>r.right+14)&&z!==1){var x2=x/z;if(x2>=r.left-14&&x2<=r.right+14)x=x2}
+      return Math.max(0,Math.min(1,(x-r.left)/r.width))}
+    function show(f){$('#t-bar').style.right=(100-f*100)+'%';$('#t-knob').style.left=f*100+'%'}
+    function seekAt(e){if(!ready||!player.getDuration)return needPl();var d=player.getDuration();if(!d)return;var f=at(e);show(f);
+      var now=Date.now();if(now-last<300)return;last=now;try{player.seekTo(f*d,true)}catch(x){}}
+    bar.addEventListener('pointerdown',function(e){drag=true;try{bar.setPointerCapture(e.pointerId)}catch(x){}if(ready&&player.getDuration&&player.getDuration())show(at(e))});
+    bar.addEventListener('pointermove',function(e){if(drag&&ready)show(at(e))});
+    bar.addEventListener('pointerup',function(e){if(drag){drag=false;seekAt(e)}});
+    bar.addEventListener('pointercancel',function(){drag=false});
+    bar.addEventListener('click',seekAt);   /* plain taps on older web views */
   })();
 
   /* Sliders: fill + minus/plus buttons */
