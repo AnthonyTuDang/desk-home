@@ -721,7 +721,10 @@ button:active{transform:scale(.93)}
      Uses what the button shows, so a tap while buffering pauses instead of being ignored. */
   $('#playbtn').onclick=function(){if(!ready||!player.getPlayerState)return needPl();
     var playing=this.getAttribute('aria-label')==='Pause';setPlayIcon(!playing);
-    try{playing?player.pauseVideo():player.playVideo()}catch(e){}};
+    try{playing?player.pauseVideo():player.playVideo()}catch(e){}
+    /* the tablet's web view may block a start that doesn't come from a tap on the video itself */
+    if(!playing)setTimeout(function(){var st=player.getPlayerState?player.getPlayerState():-1;
+      if(st!==1&&st!==3){setPlayIcon(false);toast('YouTube blocked the start. Tap the red ▶ on the video once')}},3000)};
   $('#nextbtn').onclick=function(){ready?player.nextVideo():needPl()};
   $('#shufbtn').setAttribute('aria-pressed',SHUF);
   $('#shufbtn').onclick=function(){SHUF=!SHUF;this.setAttribute('aria-pressed',SHUF);try{localStorage.setItem('shuffle',SHUF?'1':'0')}catch(e){}
