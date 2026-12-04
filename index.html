@@ -241,8 +241,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <!-- Column 2: connections + music -->
   <section class="col">
     <div class="pills">
-      <button class="pill" onclick="toast('Swipe down from the top for Wi-Fi')"><svg class="i"><use href="#wifi"/></svg><span>Wi-Fi<small id="net">Connected</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
-      <button class="pill" onclick="toast('Swipe down from the top for Bluetooth')"><svg class="i"><use href="#bt"/></svg><span>Bluetooth<small>No speaker</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
+      <button class="pill" onclick="openSettings('wifi')"><svg class="i"><use href="#wifi"/></svg><span>Wi-Fi<small id="net">Connected</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
+      <button class="pill" onclick="openSettings('bt')"><svg class="i"><use href="#bt"/></svg><span>Bluetooth<small>No speaker</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
     </div>
     <div class="card music">
       <div class="music-head"><p class="label">Music</p><button class="listbtn" id="listbtn"><svg class="i"><use href="#list"/></svg>My list</button></div>
@@ -320,6 +320,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   /* Daily refresh at 4 AM so changes published online show up without touching the tablet */
   (function(){var n=new Date(),t=new Date(n);t.setHours(4,0,0,0);if(t<=n)t.setDate(t.getDate()+1);
     setTimeout(function(){location.reload()},t-n)})();
+
+  /* Wi-Fi / Bluetooth: ask Android to open its own settings screen (works only if the kiosk app passes intent links on) */
+  window.openSettings=function(which){
+    var url=which==='wifi'?'intent:#Intent;action=android.settings.panel.action.WIFI;end':'intent:#Intent;action=android.settings.BLUETOOTH_SETTINGS;end';
+    var left=false;function gone(){left=true}
+    document.addEventListener('visibilitychange',gone,{once:true});window.addEventListener('blur',gone,{once:true});
+    try{location.href=url}catch(e){}
+    setTimeout(function(){if(!left)toast('Couldn\'t open settings here. Swipe down from the top instead.')},1500);
+  };
 
   /* Clock */
   function tick(){
