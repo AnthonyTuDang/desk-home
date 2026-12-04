@@ -97,7 +97,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .vid-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--muted)}
 .music .track{font-size:17px;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .music .progress{margin-top:10px}
-.music .controls{margin:12px 0 2px}
+.music .controls{margin:8px 0 0}
+.music .track{margin-top:8px}
+.music .slider{margin-top:2px!important;margin-bottom:6px!important}
 .music .slider{margin-top:6px;margin-bottom:12px}
 .pl{display:flex;gap:10px;margin:0 0 14px}
 .pl input{flex:1;min-width:0;font:inherit;font-size:20px;color:var(--ink);background:transparent;border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px 20px}
@@ -105,6 +107,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .pl button{border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px 22px;font-size:20px;background:var(--ink);color:var(--on-ink)}
 
 .card.music{position:relative}
+.inlist{flex:1;min-height:0;overflow-y:auto;margin:2px -8px -8px;border-top:1px solid var(--soft);padding-top:6px;-webkit-overflow-scrolling:touch}
+.inlist:empty{display:none}
+.inlist .r{padding:7px 8px;border-bottom:0}
+.inlist .r img,.inlist .r .ph{width:96px;height:54px}
+.inlist .r span{font-size:16px}
+.inlist .r small{font-size:13px;margin-top:2px}
+.inlist .r-head{padding:4px 8px 2px;font-size:12px}
 .music-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .music-head .label{margin:0}
 .listbtn{display:flex;align-items:center;gap:8px;border:var(--stroke) solid var(--line);border-radius:999px;padding:7px 16px;font-size:16px}
@@ -158,6 +167,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   :root:not(.fit) .scenes{grid-template-columns:repeat(2,1fr)}
 }
 :root.fit,:root.fit body{overflow:hidden}
+:root.fit .screen{grid-template-rows:auto minmax(0,1fr)}
+:root.fit .col{grid-template-rows:auto minmax(0,1fr);min-height:0}
+:root.fit .col.lights{grid-template-rows:minmax(0,1fr)}
+:root.fit .card{min-height:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -251,6 +264,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
         <input type="range" id="volume" min="0" max="100" value="55" aria-label="Volume">
         <button class="pm" data-step="10" data-for="volume" aria-label="Volume up"><svg class="i"><use href="#plus"/></svg></button>
       </div>
+      <div class="inlist" id="inlist"></div>
     </div>
   </section>
 
@@ -461,12 +475,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 
   /* My list: everything in playlists.json (single videos, playlists and Mixes), shown like YouTube's side list */
   var myList=[], listOpen=false, curKey='';
-  function nameFromPlayer(d){myList.forEach(function(x){if(x.v===d.video_id&&!x.name){x.name=d.title;if(listOpen)drawList()}});if(d.video_id){myList.forEach(function(x){if(!x.list&&x.v===d.video_id)curKey='V'+x.v})}}
+  function nameFromPlayer(d){myList.forEach(function(x){if(x.v===d.video_id&&!x.name){x.name=d.title;if(listOpen)drawList()}});if(d.video_id){myList.forEach(function(x){if(!x.list&&x.v===d.video_id)curKey='V'+x.v})}drawInline()}
   function itemKey(it){return it.list?('L'+it.list):('V'+it.v)}
   function markChip(id){curKey=id?('L'+id):curKey}
   function thumb(it){return it.v?'<img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+it.v+'/mqdefault.jpg">':'<div class="ph"><svg class="i"><use href="#note"/></svg></div>'}
   function kind(it){return it.list?(/^RD/.test(it.list)?'Mix':'Playlist'):'Video'}
-  function drawList(){
+  function rowsHtml(){return myList.map(function(it,i){
+      return '<button class="r" data-m="'+i+'" aria-current="'+(itemKey(it)===curKey)+'">'+thumb(it)+'<span>'+esc(it.name||it.v||'Untitled')+'<small>'+kind(it)+'</small></span></button>'}).join('')}
+  function drawInline(){var el=$('#inlist');if(!el)return;el.innerHTML=myList.length?('<div class="r-head">My list · '+myList.length+'</div>'+rowsHtml()):''}
+  function drawList(){drawInline();
     var box=$('#results');
     if(!myList.length){box.innerHTML='<button class="r-close">Close</button><p class="r-none">Nothing added yet.<br>Add links to playlists.json on GitHub.</p>';return}
     box.innerHTML='<button class="r-close" aria-label="Close list">Close</button><div class="r-head">My list · '+myList.length+'</div>'+myList.map(function(it,i){
@@ -474,7 +491,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   }
   function openList(on){listOpen=on;$('#listbtn').setAttribute('aria-pressed',on);var box=$('#results');
     if(on){drawList();box.style.top=($('#plform').offsetTop+$('#plform').offsetHeight+4)+'px';box.hidden=false}else box.hidden=true}
-  function playItem(i,cue){var it=myList[i];if(!it)return;curKey=itemKey(it);
+  function playItem(i,cue){var it=myList[i];if(!it)return;curKey=itemKey(it);setTimeout(drawInline,0);
     if(it.list){PL=it.list;PLV=it.v||'';try{localStorage.setItem('playlist',PL);localStorage.setItem('playlistV',PLV)}catch(x){}play({list:it.list,v:it.v,cue:cue})}
     else{ /* single videos play as one queue in list order, so next/previous walk through them */
       var singles=myList.filter(function(x){return !x.list}),ids=singles.map(function(x){return x.v});
@@ -482,6 +499,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       play({ids:ids,index:ids.indexOf(it.v),cue:cue})}
   }
   $('#listbtn').onclick=function(){openList(!listOpen)};
+  $('#inlist').onclick=function(e){var b=e.target.closest('.r');if(!b)return;playItem(+b.dataset.m,false);drawInline()};
   (function(){
     var r=new XMLHttpRequest();r.open('GET','playlists.json?'+Date.now());r.timeout=15000;
     r.onload=function(){if(r.status!==200)return;var list;try{list=JSON.parse(r.responseText)}catch(e){toast('playlists.json has a typo');return}
@@ -492,7 +510,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
         q.onload=function(){try{(JSON.parse(q.responseText).items||[]).forEach(function(v){myList.forEach(function(x){if(x.v===v.id&&!x.name)x.name=v.snippet.title})})}catch(e){}if(listOpen)drawList()};q.send()}
       if(PL)curKey='L'+PL;
       if(!PL&&!pending&&myList.length){playItem(0,true)}
-      if(!player||!ready)openList(true);
+      drawInline();
     };
     r.send();
   })();
