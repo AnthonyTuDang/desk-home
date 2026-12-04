@@ -484,7 +484,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 
   /* My list: everything in playlists.json (single videos, playlists and Mixes), shown like YouTube's side list */
   var myList=[], listOpen=false, curKey='';
-  function nameFromPlayer(d){myList.forEach(function(x){if(x.v===d.video_id&&!x.name){x.name=d.title;if(listOpen)drawList()}});if(d.video_id){myList.forEach(function(x){if(!x.list&&x.v===d.video_id)curKey='V'+x.v})}drawInline()}
+  function nameFromPlayer(d){myList.forEach(function(x){if(x.v===d.video_id&&!x.name){x.name=(x.list?'Mix – ':'')+d.title;if(listOpen)drawList()}});if(d.video_id){myList.forEach(function(x){if(!x.list&&x.v===d.video_id)curKey='V'+x.v})}drawInline()}
   function itemKey(it){return it.list?('L'+it.list):('V'+it.v)}
   function markChip(id){curKey=id?('L'+id):curKey}
   function thumb(it){return it.v?'<img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+it.v+'/mqdefault.jpg">':'<div class="ph"><svg class="i"><use href="#note"/></svg></div>'}
@@ -513,6 +513,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     var r=new XMLHttpRequest();r.open('GET','playlists.json?'+Date.now());r.timeout=15000;
     r.onload=function(){if(r.status!==200)return;var list;try{list=JSON.parse(r.responseText)}catch(e){toast('playlists.json has a typo');return}
       myList=(list||[]).map(function(p){var l=p.link||'';return {name:p.name||'',list:plId(l),v:vidOf(l)||((/youtu\.be\/([\w-]{11})/.exec(l)||[])[1]||'')}}).filter(function(x){return x.list||x.v});
+      /* titles: remembered ones first, then look up the rest (noembed.com needs no key) */
+      var TT={};try{TT=JSON.parse(localStorage.getItem('titles')||'{}')}catch(e){}
+      function setTitle(v,t){TT[v]=t;try{localStorage.setItem('titles',JSON.stringify(TT))}catch(e){}
+        myList.forEach(function(x){if(x.v===v&&!x.fixed)x.name=(x.list?'Mix – ':'')+t});drawInline();if(listOpen)drawList()}
+      myList.forEach(function(x){x.fixed=!!x.name;if(!x.name&&x.v&&TT[x.v])x.name=(x.list?'Mix – ':'')+TT[x.v]});
+      myList.forEach(function(x){if(x.name||!x.v)return;var q=new XMLHttpRequest();
+        q.open('GET','https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+x.v));q.timeout=10000;
+        q.onload=function(){try{var j=JSON.parse(q.responseText);if(j.title)setTitle(x.v,j.title)}catch(e){}};q.send()});
       /* fill in missing video titles (1 unit per load, only when a key is set) */
       var need=myList.filter(function(x){return !x.name&&x.v}).map(function(x){return x.v});
       if(YT_KEY&&need.length){var q=new XMLHttpRequest();q.open('GET','https://www.googleapis.com/youtube/v3/videos?part=snippet&id='+need.slice(0,50).join(',')+'&key='+YT_KEY);
