@@ -123,6 +123,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .music .bar::before{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}
 .music .bar b{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--ink);left:0}
 .music .controls{gap:22px}
+.music .progress{margin-top:6px}
 .inlist{flex:1;min-height:0;overflow-y:auto;margin:2px -8px -8px;border-top:1px solid var(--soft);padding-top:6px;-webkit-overflow-scrolling:touch}
 .inlist:empty{display:none}
 .inlist .r{padding:7px 8px;border-bottom:0}
@@ -276,6 +277,34 @@ button:active{transform:scale(.93)}
 .r:active{transform:scale(.98)}
 .r.loading{background:var(--soft)}
 .r.loading small::after{content:" · loading…"}
+/* DJ deck: spinning platter (play/pause in the middle, song progress as the glowing ring), pads, volume fader */
+.deck{--led:#FF8A3D;margin-top:12px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;
+  background:#241C17;color:#F1DDCB;border-radius:20px;padding:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.platter-wrap{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--led) var(--prog,0%),#3A2E26 0);
+  -webkit-mask:radial-gradient(circle,transparent 69px,#000 70px);mask:radial-gradient(circle,transparent 69px,#000 70px)}
+.platter{position:absolute;inset:9px;border-radius:50%;overflow:hidden;
+  background:repeating-radial-gradient(circle,#141010 0 2px,#1d1714 2px 4px);box-shadow:0 0 0 1px #000,0 6px 14px rgba(0,0,0,.5)}
+.platter::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:#F1DDCB;opacity:.75}
+.platter img{position:absolute;left:50%;top:50%;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;object-fit:cover}
+.platter.spin{animation:spin 2.4s linear infinite;will-change:transform}
+@keyframes spin{to{transform:rotate(360deg)}}
+.deck #playbtn{position:relative;width:58px;height:58px;background:#F1DDCB;color:#241C17;border:0;box-shadow:0 0 0 4px rgba(0,0,0,.35)}
+.deck #playbtn svg.i{width:26px;height:26px}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pad{height:64px;border-radius:12px;background:#33291F;border:1px solid #4A3B30;color:#F1DDCB;display:grid;place-items:center;align-content:center;gap:2px;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
+.pad svg.i{width:22px;height:22px}
+.pad small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.pad:active{background:var(--led);color:#241C17;box-shadow:0 0 14px var(--led)}
+.pad[aria-pressed="true"]{border-color:var(--led);color:var(--led);box-shadow:inset 0 0 0 1px var(--led),0 0 10px rgba(255,138,61,.35)}
+.fader{display:grid;justify-items:center;gap:6px}
+.fader .pm{width:30px;height:30px;border-color:#6A574A;color:#F1DDCB}
+.fader small{font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}
+.ftrack{width:30px;height:86px;position:relative}
+.ftrack input[type=range]{position:absolute;left:50%;top:50%;width:86px;height:30px;margin:-15px 0 0 -43px;transform:rotate(-90deg)}
+.ftrack input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(var(--led),var(--led)) 0/var(--p,50%) 100% no-repeat,#3A2E26}
+.ftrack input[type=range]::-webkit-slider-thumb{width:16px;height:26px;margin-top:-10px;border-radius:4px;background:#F1DDCB;border:0;box-shadow:inset 0 0 0 1px #000,inset 0 12px 0 -11px #000}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.flip.go .flap1,.flip.go .flap2{animation:none;visibility:hidden}}
 </style>
 
@@ -308,6 +337,7 @@ button:active{transform:scale(.93)}
   <symbol id="cloudsun" viewBox="0 0 24 24"><path d="M8 5.5V4M3.5 9H2M4.8 5.8l-1-1M12.2 5.8l1-1"/><path d="M5.2 11.5A3.5 3.5 0 0 1 11 7.2"/><path d="M9 20a3.8 3.8 0 0 1-.3-7.6A5 5 0 0 1 18.2 13a3.4 3.4 0 0 1-.4 7z"/></symbol>
   <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 4.6c1.1 1.7 2.3 2.7 4.3 2.7H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4c.9-.9 1.9-1.4 3.3-1.4H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
   <symbol id="reload" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/></symbol>
+  <symbol id="cue" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><circle cx="12" cy="12" r="1.2"/></symbol>
   <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".9"/><circle cx="4" cy="12" r=".9"/><circle cx="4" cy="18" r=".9"/></symbol>
   <symbol id="snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5"/></symbol>
   <symbol id="batt" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M21.5 10.5v3M11.5 9l-2 3h3l-2 3"/></symbol>
@@ -359,18 +389,24 @@ button:active{transform:scale(.93)}
       <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Search below to start</span></div></div>
       <div class="np-meta"><div class="track" id="track">Nothing playing</div><div class="artist" id="artist"></div></div>
       <div class="progress"><span id="t-cur">0:00</span><div class="bar" id="seek" role="slider" aria-label="Seek"><i id="t-bar"></i><b id="t-knob"></b></div><span id="t-dur">0:00</span></div>
-      <div class="controls">
-        <button class="round small" id="shufbtn" aria-label="Shuffle" aria-pressed="false"><svg class="i"><use href="#shuffle"/></svg></button>
-        <button class="round" id="prevbtn" aria-label="Previous"><svg class="i"><use href="#prev"/></svg></button>
-        <button class="round big" id="playbtn" aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
-        <button class="round" id="nextbtn" aria-label="Next"><svg class="i"><use href="#next"/></svg></button>
-        <span class="round small spacer" aria-hidden="true"></span>
-      </div>
-      <div class="slider">
-        <svg class="i"><use href="#vol"/></svg>
-        <button class="pm" data-step="-3" data-for="volume" aria-label="Volume down"><svg class="i"><use href="#minus"/></svg></button>
-        <input type="range" id="volume" min="0" max="100" value="10" aria-label="Volume">
-        <button class="pm" data-step="3" data-for="volume" aria-label="Volume up"><svg class="i"><use href="#plus"/></svg></button>
+      <div class="deck">
+        <div class="platter-wrap">
+          <div class="ring" id="ring"></div>
+          <div class="platter" id="platter"><img id="plabel" alt="" hidden></div>
+          <button class="round big" id="playbtn" aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
+        </div>
+        <div class="pads">
+          <button class="pad" id="prevbtn" aria-label="Previous"><svg class="i"><use href="#prev"/></svg><small>Prev</small></button>
+          <button class="pad" id="nextbtn" aria-label="Next"><svg class="i"><use href="#next"/></svg><small>Next</small></button>
+          <button class="pad" id="cuebtn" aria-label="Restart song"><svg class="i"><use href="#cue"/></svg><small>Cue</small></button>
+          <button class="pad" id="shufbtn" aria-label="Shuffle" aria-pressed="false"><svg class="i"><use href="#shuffle"/></svg><small>Shuffle</small></button>
+        </div>
+        <div class="fader">
+          <button class="pm" data-step="3" data-for="volume" aria-label="Volume up"><svg class="i"><use href="#plus"/></svg></button>
+          <div class="ftrack"><input type="range" id="volume" min="0" max="100" value="10" aria-label="Volume"></div>
+          <button class="pm" data-step="-3" data-for="volume" aria-label="Volume down"><svg class="i"><use href="#minus"/></svg></button>
+          <small id="volnum">10</small>
+        </div>
       </div>
       <div class="inlist" id="inlist"></div>
     </div>
@@ -590,7 +626,7 @@ button:active{transform:scale(.93)}
   function vidOf(v){var m=/[?&]v=([\w-]{11})/.exec(v);return m?m[1]:''}
   var PLV='';try{PLV=localStorage.getItem('playlistV')||''}catch(e){}
   function mmss(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60}
-  function setPlayIcon(on){var b=$('#playbtn');b.setAttribute('aria-label',on?'Pause':'Play');b.innerHTML='<svg class="i"><use href="#'+(on?'pause':'play')+'"/></svg>'}
+  function setPlayIcon(on){var pl=$('#platter');if(pl)pl.classList.toggle('spin',!!on);var b=$('#playbtn');b.setAttribute('aria-label',on?'Pause':'Play');b.innerHTML='<svg class="i"><use href="#'+(on?'pause':'play')+'"/></svg>'}
   function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
   var SHUF=false;try{SHUF=localStorage.getItem('shuffle')==='1'}catch(e){}
   function reShuffle(){if(!ready||!player.setShuffle)return;setTimeout(function(){try{player.setShuffle(SHUF)}catch(e){}},1500)}
@@ -730,9 +766,11 @@ button:active{transform:scale(.93)}
   $('#shufbtn').onclick=function(){SHUF=!SHUF;this.setAttribute('aria-pressed',SHUF);try{localStorage.setItem('shuffle',SHUF?'1':'0')}catch(e){}
     if(ready&&player.setShuffle){try{player.setShuffle(SHUF)}catch(e){}}toast(SHUF?'Shuffle on':'Shuffle off')};
   $('#prevbtn').onclick=function(){ready?player.previousVideo():needPl()};
-  $('#volume').addEventListener('input',function(){ready&&player.setVolume(+this.value)});
+  $('#volume').addEventListener('input',function(){$('#volnum').textContent=this.value;ready&&player.setVolume(+this.value)});
   setInterval(function(){if(!ready||!player.getDuration)return;var c=player.getCurrentTime(),d=player.getDuration();
-    $('#t-cur').textContent=mmss(c);$('#t-dur').textContent=mmss(d);$('#t-bar').style.right=(d?100-c/d*100:100)+'%';$('#t-knob').style.left=(d?c/d*100:0)+'%'},1000);
+    $('#t-cur').textContent=mmss(c);$('#t-dur').textContent=mmss(d);$('#t-bar').style.right=(d?100-c/d*100:100)+'%';$('#t-knob').style.left=(d?c/d*100:0)+'%';$('#ring').style.setProperty('--prog',(d?c/d*100:0)+'%');
+    var vd=player.getVideoData&&player.getVideoData(),lb=$('#plabel');if(vd&&vd.video_id&&lb.dataset.v!==vd.video_id){lb.dataset.v=vd.video_id;lb.src='https://i.ytimg.com/vi/'+vd.video_id+'/mqdefault.jpg';lb.hidden=false}},1000);
+  $('#cuebtn').onclick=function(){if(!ready||!player.seekTo)return needPl();player.seekTo(0,true)};
   /* tap or drag the progress bar to jump */
   (function(){var bar=$('#seek'),drag=false;
     function at(e){var r=bar.getBoundingClientRect(),x=(e.touches?e.touches[0].clientX:e.clientX);return Math.max(0,Math.min(1,(x-r.left)/r.width))}
