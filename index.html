@@ -380,6 +380,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   var player=null, ready=false, PL='', queue=null, pending=null;
   try{PL=localStorage.getItem('playlist')||''}catch(e){}
   function plId(v){var m=/[?&]list=([\w-]+)/.exec(v);return m?m[1]:''}
+  function vidOf(v){var m=/[?&]v=([\w-]{11})/.exec(v);return m?m[1]:''}
+  var PLV='';try{PLV=localStorage.getItem('playlistV')||''}catch(e){}
   function mmss(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60}
   function setPlayIcon(on){var b=$('#playbtn');b.setAttribute('aria-label',on?'Pause':'Play');b.innerHTML='<svg class="i"><use href="#'+(on?'pause':'play')+'"/></svg>'}
   function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
@@ -387,13 +389,17 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     if(!pending)return;
     if(!window.YT||!YT.Player){return}
     $('#vid-empty').style.display='none';
-    if(!player){
-      player=new YT.Player('yt',{host:'https://www.youtube.com',playerVars:{playsinline:1,rel:0,modestbranding:1},
-        events:{
-          onReady:function(){ready=true;player.setVolume(+$('#volume').value);apply()},
+    if(!player||pending.v){ /* mixes (list starting RD) need a start video, so build a fresh player for them */
+      var p0=pending,vars={playsinline:1,rel:0,modestbranding:1};
+      if(player){try{player.destroy()}catch(e){}player=null;ready=false;var old=$('#yt');if(old)old.parentNode.removeChild(old);$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>')}
+      var opts={host:'https://www.youtube.com',playerVars:vars,events:{
+          onReady:function(){ready=true;player.setVolume(+$('#volume').value);if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
           onStateChange:function(e){setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title)$('#track').textContent=d.title},
           onError:function(e){$('#track').textContent='Can\'t play this here (error '+e.data+')';toast('Skipping: YouTube error '+e.data);setTimeout(function(){player.nextVideo()},1500)}
-        }});
+        }};
+      if(p0&&p0.v){opts.videoId=p0.v;vars.list=p0.list;vars.listType='playlist'}
+      if(!$('#yt'))$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>');
+      player=new YT.Player('yt',opts);
       return;
     }
     if(!ready)return;
@@ -401,7 +407,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     if(p.list)player[p.cue?'cuePlaylist':'loadPlaylist']({listType:'playlist',list:p.list});
     else player.loadPlaylist(p.ids,p.index||0);
   }
-  window.onYouTubeIframeAPIReady=function(){if(PL&&!pending)pending={list:PL,cue:true};apply()};
+  window.onYouTubeIframeAPIReady=function(){if(PL&&!pending)pending={list:PL,v:PLV,cue:true};apply()};
   (function(){var t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';
     t.onerror=function(){$('#track').textContent='Player needs Wi-Fi'};document.head.appendChild(t)})();
   function play(what){pending=what;apply()}
@@ -432,7 +438,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   }
   $('#plform').onsubmit=function(e){e.preventDefault();var v=$('#plinput').value.trim();if(!v)return;
     var id=plId(v);
-    if(id){PL=id;try{localStorage.setItem('playlist',id)}catch(x){}play({list:id});markChip(id);toast('Playlist saved');$('#plinput').value='';return}
+    if(id){PL=id;PLV=vidOf(v);try{localStorage.setItem('playlist',id);localStorage.setItem('playlistV',PLV)}catch(x){}play({list:id,v:PLV});markChip(id);toast('Playlist saved');$('#plinput').value='';return}
     $('#plinput').blur();search(v)};
 
 
@@ -441,13 +447,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   (function(){
     var r=new XMLHttpRequest();r.open('GET','playlists.json?'+Date.now());r.timeout=15000;
     r.onload=function(){if(r.status!==200)return;var list;try{list=JSON.parse(r.responseText)}catch(e){toast('playlists.json has a typo');return}
-      var html='';(list||[]).forEach(function(p){var id=plId(p.link||'');if(id)html+='<button class="chip" data-id="'+id+'">'+esc(p.name||'Playlist')+'</button>'});
+      var html='';(list||[]).forEach(function(p){var id=plId(p.link||'');if(id)html+='<button class="chip" data-id="'+id+'" data-v="'+vidOf(p.link||'')+'">'+esc(p.name||'Playlist')+'</button>'});
       $('#chips').innerHTML=html;markChip(PL);
-      if(!PL&&list&&list.length){var first=plId(list[0].link||'');if(first){PL=first;if(!pending)play({list:first,cue:true});markChip(first)}}};
+      if(!PL&&list&&list.length){var first=plId(list[0].link||'');if(first){PL=first;PLV=vidOf(list[0].link||'');if(!pending)play({list:first,v:PLV,cue:true});markChip(first)}}};
     r.send();
   })();
   $('#chips').onclick=function(e){var b=e.target.closest('.chip');if(!b)return;
-    PL=b.dataset.id;try{localStorage.setItem('playlist',PL)}catch(x){}markChip(PL);$('#results').hidden=true;play({list:PL});toast(b.textContent)};
+    PL=b.dataset.id;PLV=b.dataset.v||'';try{localStorage.setItem('playlist',PL);localStorage.setItem('playlistV',PLV)}catch(x){}markChip(PL);$('#results').hidden=true;play({list:PL,v:PLV});toast(b.textContent)};
 
   function needPl(){toast(ready?'Search for something first':(PL||pending?'Player still loading':'Search or paste a playlist first'));return false}
   $('#playbtn').onclick=function(){if(!ready||!player.getPlayerState)return needPl();
