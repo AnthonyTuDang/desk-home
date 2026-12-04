@@ -135,6 +135,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .music-head .label{margin:0}
 .listbtn{display:flex;align-items:center;gap:8px;border:var(--stroke) solid var(--line);border-radius:999px;padding:7px 16px;font-size:16px}
 .listbtn svg.i{width:20px;height:20px}
+.mh-btns{display:flex;gap:8px}
+.listbtn.icon{padding:7px 10px}
+.pl[hidden]{display:none}
 .listbtn[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
 .r[aria-current="true"]{background:var(--soft)}
 .r .ph{width:128px;height:72px;border-radius:6px;flex:none;background:var(--soft);display:grid;place-items:center}
@@ -305,6 +308,53 @@ button:active{transform:scale(.93)}
 .ftrack input[type=range]{position:absolute;left:50%;top:50%;width:86px;height:30px;margin:-15px 0 0 -43px;transform:rotate(-90deg)}
 .ftrack input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(var(--led),var(--led)) 0/var(--p,50%) 100% no-repeat,#3A2E26}
 .ftrack input[type=range]::-webkit-slider-thumb{width:16px;height:26px;margin-top:-10px;border-radius:4px;background:#F1DDCB;border:0;box-shadow:inset 0 0 0 1px #000,inset 0 12px 0 -11px #000}
+/* CDJ-style player: screen (video + LCD info) on top, performance pads, then cue/play, jog wheel and volume fader */
+.cdj{--led:#FF8A3D;--lcd:#FFB27A;background:linear-gradient(#2A211B,#1E1814);color:#F1DDCB;border-radius:20px;padding:12px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 22px -14px rgba(0,0,0,.7)}
+.cdj-screen{background:#0E0B09;border-radius:12px;padding:6px;box-shadow:inset 0 0 0 1px #3A2E26}
+.cdj .video{border:0;border-radius:8px;background:#000;box-shadow:none}
+.cdj .lcd{padding:8px 6px 4px}
+.cdj .np-meta{margin:0}
+.cdj .np-meta .track{color:var(--lcd);font-size:16px;font-weight:500;letter-spacing:.02em}
+.cdj .np-meta .artist{color:#B79A86;font-size:12px;letter-spacing:.06em;text-transform:uppercase;min-height:15px}
+.cdj .progress{margin-top:6px;color:var(--lcd);font-family:ui-monospace,"Roboto Mono",monospace;font-size:12px}
+.cdj .bar{height:12px;border-radius:2px;background:repeating-linear-gradient(90deg,#4A3B30 0 2px,transparent 2px 4px)}
+.cdj .bar i{border-radius:2px;background:repeating-linear-gradient(90deg,var(--led) 0 2px,transparent 2px 4px)}
+.cdj .bar b{width:2px;height:18px;margin:-9px 0 0 -1px;border-radius:0;background:#fff}
+.cdj .pads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.pad{height:46px;border-radius:10px;background:#33291F;border:1px solid #4A3B30;color:#F1DDCB;display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.35)}
+.pad svg.i{width:20px;height:20px}
+.pad small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+.cdj .pad{min-width:0;padding:0 4px;gap:6px}
+.cdj .pad small{font-size:10px;letter-spacing:.08em}
+.pad:active{background:var(--led);color:#241C17;box-shadow:0 0 14px var(--led)}
+.pad[aria-pressed="true"]{border-color:var(--led);color:var(--led);box-shadow:inset 0 0 0 1px var(--led),0 0 10px rgba(255,138,61,.35)}
+.cdj-low{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
+.transport{display:grid;gap:10px}
+.tbtn{width:58px;height:58px;border-radius:50%;background:#2E2520;color:#F1DDCB;display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.4)}
+.tbtn.cue{border:2px solid var(--led)}
+.tbtn.cue b{font-size:12px;letter-spacing:.1em;color:var(--led)}
+.tbtn.play{border:2px solid #7BD88F;color:#7BD88F}
+.tbtn.play[aria-label="Pause"]{background:#7BD88F;color:#1E1814;box-shadow:0 0 14px rgba(123,216,143,.5)}
+.tbtn svg.i{width:24px;height:24px}
+.platter-wrap{position:relative;width:136px;height:136px;justify-self:center}
+.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--led) var(--prog,0%),#3A2E26 0);
+  -webkit-mask:radial-gradient(closest-side,transparent 91%,#000 92%);mask:radial-gradient(closest-side,transparent 91%,#000 92%)}
+.platter{position:absolute;inset:9px;border-radius:50%;overflow:hidden;
+  background:repeating-radial-gradient(circle,#141010 0 2px,#1d1714 2px 4px);box-shadow:0 0 0 1px #000,0 6px 14px rgba(0,0,0,.5)}
+.platter::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:14px;margin-left:-1.5px;border-radius:2px;background:#F1DDCB;opacity:.75}
+.platter img{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;object-fit:cover}
+.platter.spin{animation:spin 2.4s linear infinite;will-change:transform}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fader{display:grid;justify-items:center;gap:4px}
+.fader .pm{width:26px;height:26px;border-color:#6A574A;color:#F1DDCB}
+.fader small{font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}
+.ftrack{width:30px;height:70px;position:relative}
+.ftrack input[type=range]{position:absolute;left:50%;top:50%;width:70px;height:30px;margin:-15px 0 0 -35px;transform:rotate(-90deg)}
+.ftrack input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(var(--led),var(--led)) 0/var(--p,50%) 100% no-repeat,#3A2E26}
+.ftrack input[type=range]::-webkit-slider-thumb{width:16px;height:26px;margin-top:-10px;border-radius:4px;background:#F1DDCB;border:0;box-shadow:inset 0 0 0 1px #000,inset 0 12px 0 -11px #000}
+.music .cdj{margin-top:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.flip.go .flap1,.flip.go .flap2{animation:none;visibility:hidden}}
 </style>
 
@@ -338,6 +388,7 @@ button:active{transform:scale(.93)}
   <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 4.6c1.1 1.7 2.3 2.7 4.3 2.7H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4c.9-.9 1.9-1.4 3.3-1.4H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
   <symbol id="reload" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.5H15"/></symbol>
   <symbol id="cue" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></symbol>
   <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".9"/><circle cx="4" cy="12" r=".9"/><circle cx="4" cy="18" r=".9"/></symbol>
   <symbol id="snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5"/></symbol>
   <symbol id="batt" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M21.5 10.5v3M11.5 9l-2 3h3l-2 3"/></symbol>
@@ -383,29 +434,37 @@ button:active{transform:scale(.93)}
   <!-- Column 2: music -->
   <section class="col music-col">
     <div class="card music">
-      <div class="music-head"><p class="label">Music</p><button class="listbtn" id="listbtn"><svg class="i"><use href="#list"/></svg>My list</button></div>
-      <form class="pl" id="plform"><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
+      <div class="music-head"><p class="label">Music</p><span class="mh-btns"><button class="listbtn icon" id="srchbtn" aria-label="Search YouTube" aria-pressed="false"><svg class="i"><use href="#search"/></svg></button><button class="listbtn" id="listbtn"><svg class="i"><use href="#list"/></svg>My list</button></span></div>
+      <form class="pl" id="plform" hidden><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
       <div class="results" id="results" hidden></div>
-      <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Search below to start</span></div></div>
-      <div class="np-meta"><div class="track" id="track">Nothing playing</div><div class="artist" id="artist"></div></div>
-      <div class="progress"><span id="t-cur">0:00</span><div class="bar" id="seek" role="slider" aria-label="Seek"><i id="t-bar"></i><b id="t-knob"></b></div><span id="t-dur">0:00</span></div>
-      <div class="deck">
-        <div class="platter-wrap">
-          <div class="ring" id="ring"></div>
-          <div class="platter" id="platter"><img id="plabel" alt="" hidden></div>
-          <button class="round big" id="playbtn" aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
+      <div class="cdj">
+        <div class="cdj-screen">
+          <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Pick a song from My list</span></div></div>
+          <div class="lcd">
+            <div class="np-meta"><div class="track" id="track">Nothing playing</div><div class="artist" id="artist"></div></div>
+            <div class="progress"><span id="t-cur">0:00</span><div class="bar" id="seek" role="slider" aria-label="Seek"><i id="t-bar"></i><b id="t-knob"></b></div><span id="t-dur">0:00</span></div>
+          </div>
         </div>
         <div class="pads">
           <button class="pad" id="prevbtn" aria-label="Previous"><svg class="i"><use href="#prev"/></svg><small>Prev</small></button>
           <button class="pad" id="nextbtn" aria-label="Next"><svg class="i"><use href="#next"/></svg><small>Next</small></button>
-          <button class="pad" id="cuebtn" aria-label="Restart song"><svg class="i"><use href="#cue"/></svg><small>Cue</small></button>
           <button class="pad" id="shufbtn" aria-label="Shuffle" aria-pressed="false"><svg class="i"><use href="#shuffle"/></svg><small>Shuffle</small></button>
         </div>
-        <div class="fader">
-          <button class="pm" data-step="3" data-for="volume" aria-label="Volume up"><svg class="i"><use href="#plus"/></svg></button>
-          <div class="ftrack"><input type="range" id="volume" min="0" max="100" value="10" aria-label="Volume"></div>
-          <button class="pm" data-step="-3" data-for="volume" aria-label="Volume down"><svg class="i"><use href="#minus"/></svg></button>
-          <small id="volnum">10</small>
+        <div class="cdj-low">
+          <div class="transport">
+            <button class="tbtn cue" id="cuebtn" aria-label="Restart song"><b>CUE</b></button>
+            <button class="tbtn play" id="playbtn" aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
+          </div>
+          <div class="platter-wrap">
+            <div class="ring" id="ring"></div>
+            <div class="platter" id="platter"><img id="plabel" alt="" hidden></div>
+          </div>
+          <div class="fader">
+            <button class="pm" data-step="3" data-for="volume" aria-label="Volume up"><svg class="i"><use href="#plus"/></svg></button>
+            <div class="ftrack"><input type="range" id="volume" min="0" max="100" value="10" aria-label="Volume"></div>
+            <button class="pm" data-step="-3" data-for="volume" aria-label="Volume down"><svg class="i"><use href="#minus"/></svg></button>
+            <small id="volnum">10</small>
+          </div>
         </div>
       </div>
       <div class="inlist" id="inlist"></div>
@@ -719,6 +778,8 @@ button:active{transform:scale(.93)}
       play({ids:ids,index:ids.indexOf(it.v),cue:cue})}
   }
   $('#listbtn').onclick=function(){openList(!listOpen)};
+  function openSearch(on){$('#plform').hidden=!on;$('#srchbtn').setAttribute('aria-pressed',on);if(on){$('#plinput').focus()}else{$('#plinput').blur();$('#results').hidden=true}}
+  $('#srchbtn').onclick=function(){openSearch($('#plform').hidden)};
   function startTap(i){var it=myList[i];$('#track').textContent=(it&&it.name)||'Loading…';$('#artist').textContent='Loading…';
     playItem(i,false);drawInline();setTimeout(function(){var row=document.querySelector('#inlist .r[data-m="'+i+'"]');if(row)row.classList.add('loading')},20);
     /* if YouTube cued it but didn't start (autoplay blocked), press play for you; if still stuck, say so */
