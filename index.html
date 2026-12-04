@@ -517,6 +517,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       var need=myList.filter(function(x){return !x.name&&x.v}).map(function(x){return x.v});
       if(YT_KEY&&need.length){var q=new XMLHttpRequest();q.open('GET','https://www.googleapis.com/youtube/v3/videos?part=snippet&id='+need.slice(0,50).join(',')+'&key='+YT_KEY);
         q.onload=function(){try{(JSON.parse(q.responseText).items||[]).forEach(function(v){myList.forEach(function(x){if(x.v===v.id&&!x.name)x.name=v.snippet.title})})}catch(e){}if(listOpen)drawList()};q.send()}
+      /* a saved playlist that was removed from the list is forgotten */
+      if(PL&&!myList.some(function(x){return x.list===PL})){PL='';PLV='';try{localStorage.setItem('playlist','');localStorage.setItem('playlistV','')}catch(e){}if(myList.length)playItem(0,true)}
       if(PL)curKey='L'+PL;
       if(!PL&&!pending&&myList.length){playItem(0,true)}
       drawInline();
