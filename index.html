@@ -248,6 +248,20 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .wg-tm.run .wg-big{color:var(--ink)}
 .wg-tm.done{animation:pulse 1s ease-in-out 6}
 @keyframes pulse{50%{background:var(--soft)}}
+/* Calendar + to-do screen (Google embeds, signed in on the tablet; IDs stay on the tablet only) */
+.plan{display:grid;grid-template-columns:1fr 1fr;gap:20px;box-sizing:border-box;padding:24px 28px 30px}
+.plan-card{display:flex;flex-direction:column;min-height:0;padding:16px 18px}
+.plan-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.plan-head .label{margin:0}
+.plan-edit{font-size:14px;color:var(--muted);border:var(--stroke) solid var(--soft);border-radius:999px;padding:5px 14px}
+.plan-body{flex:1;min-height:0;border-radius:14px;overflow:hidden;background:#fff;position:relative}
+.plan-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.plan-setup{background:var(--panel);display:flex;flex-direction:column;justify-content:center;gap:14px;padding:10px 6px;height:100%;box-sizing:border-box}
+.plan-setup p{margin:0;font-size:17px;line-height:1.45}
+.plan-setup small{color:var(--muted);font-size:14px}
+.plan-setup input{font:inherit;font-size:18px;color:var(--ink);background:transparent;border:var(--stroke) solid var(--line);border-radius:14px;padding:12px 16px}
+.plan-setup button{align-self:flex-start;border-radius:999px;padding:10px 24px;font-size:18px;background:var(--ink);color:var(--on-ink)}
+:root[data-dim="1"] .plan-body iframe{filter:brightness(.75)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.flip.go .flap1,.flip.go .flap2{animation:none;visibility:hidden}}
 </style>
 
@@ -404,8 +418,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <button class="round big go" id="tm-go" aria-label="Start timer"><svg class="i"><use href="#play"/></svg></button></div>
   </div>
 </section>
+<section class="page plan" id="planpage" aria-label="Calendar and to-do">
+  <div class="card plan-card"><div class="plan-head"><p class="label">Calendar</p><button class="plan-edit" data-k="cal">Change</button></div><div class="plan-body" id="cal-body"></div></div>
+  <div class="card plan-card"><div class="plan-head"><p class="label">To-do</p><button class="plan-edit" data-k="todo">Change</button></div><div class="plan-body" id="todo-body"></div></div>
+</section>
 </div>
-<nav class="dots" id="dots" aria-label="Screens"><button aria-label="Home screen" aria-current="true"></button><button aria-label="Clock screen" aria-current="false"></button></nav>
+<nav class="dots" id="dots" aria-label="Screens"><button aria-label="Home screen" aria-current="true"></button><button aria-label="Clock screen" aria-current="false"></button><button aria-label="Calendar and to-do screen" aria-current="false"></button></nav>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -728,6 +746,25 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   $$('#tm .pre button').forEach(function(b){b.onclick=function(){tmMin=+b.dataset.min;tmRun=false;clearInterval(tmIv);tmLeft=tmMin*60;try{localStorage.setItem('tmMin',tmMin)}catch(e){}tmShow()}});
   $('#tm-mini').onclick=function(){goPage(1)};
   tmShow();
+
+  /* Calendar + to-do screen. The calendar address and doc link are typed once on the tablet and kept
+     only in this browser's storage, never in the public repo. Embeds load the first time the screen is shown. */
+  var PLAN={cal:{key:'calId',ask:'Which Google Calendar? Type the Gmail address it belongs to.',ph:'you@gmail.com'},
+            todo:{key:'todoDoc',ask:'Which Google Doc is your to-do list? Type its link, or just the long ID in the link.',ph:'docs.google.com/document/d/…'}};
+  function planGet(k){try{return localStorage.getItem(PLAN[k].key)||''}catch(e){return ''}}
+  function planUrl(k,v){
+    if(k==='cal')return 'https://calendar.google.com/calendar/embed?src='+encodeURIComponent(v)+'&mode=AGENDA&ctz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Los_Angeles')+'&showTitle=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&showNav=1&showDate=1&wkst=1';
+    var m=/\/d\/([\w-]{20,})/.exec(v),id=m?m[1]:(/^[\w-]{20,}$/.test(v)?v:'');return id?'https://docs.google.com/document/d/'+id+'/preview':''}
+  function planDraw(k,force){var box=$('#'+k+'-body'),v=planGet(k),u=v&&planUrl(k,v);
+    if(u&&!force){box.innerHTML='<iframe loading="lazy" title="'+(k==='cal'?'Calendar':'To-do')+'" src="'+u+'"></iframe>';return}
+    box.innerHTML='<form class="plan-setup"><p>'+PLAN[k].ask+'</p><input autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+PLAN[k].ph+'"><small>Saved on this tablet only. Uses the Google account you signed in with here.</small><button type="submit">Save</button></form>';
+    box.querySelector('input').value=v;
+    box.querySelector('form').onsubmit=function(e){e.preventDefault();var nv=this.querySelector('input').value.trim();
+      if(!planUrl(k,nv)){toast(k==='cal'?'Type a calendar address':'That doesn\'t look like a Google Doc link');return}
+      try{localStorage.setItem(PLAN[k].key,nv)}catch(x){}this.querySelector('input').blur();planDraw(k)}}
+  var planDone=false;function planInit(){if(planDone)return;planDone=true;planDraw('cal');planDraw('todo')}
+  pg.addEventListener('scroll',function(){if(curPage()===2)planInit()},{passive:true});
+  $$('.plan-edit').forEach(function(b){b.onclick=function(){planInit();planDraw(b.dataset.k,true)}});
 
   /* Battery status, where the browser shares it */
   try{ if(navigator.getBattery){navigator.getBattery().then(function(b){
