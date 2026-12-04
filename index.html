@@ -81,6 +81,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .bar i{position:absolute;inset:0 100% 0 0;background:var(--ink);border-radius:4px}
 .controls{display:flex;justify-content:center;align-items:center;gap:28px;margin:18px 0 6px}
 .round{width:54px;height:54px;border-radius:50%;border:var(--stroke) solid var(--line);display:grid;place-items:center}
+.round.small{width:44px;height:44px;border-color:transparent}
+.round.small svg.i{width:22px;height:22px}
+.round.spacer{visibility:hidden}
+#shufbtn{color:var(--muted)}
+#shufbtn[aria-pressed="true"]{color:var(--on-ink);background:var(--ink);border-color:var(--ink)}
 .round.big{width:70px;height:70px;background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
 .round.big svg.i{width:30px;height:30px}
 .open{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:auto;border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px;color:var(--ink);text-decoration:none;font-size:15px}
@@ -181,6 +186,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <symbol id="rain" viewBox="0 0 24 24"><path d="M7 15.5a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 7.5a4 4 0 0 1-.5 8z"/><path d="M8.5 18.5l-1 2.5M12.5 18.5l-1 2.5M16.5 18.5l-1 2.5"/></symbol>
   <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8z"/></symbol>
   <symbol id="cloudsun" viewBox="0 0 24 24"><path d="M8 5.5V4M3.5 9H2M4.8 5.8l-1-1M12.2 5.8l1-1"/><path d="M5.2 11.5A3.5 3.5 0 0 1 11 7.2"/><path d="M9 20a3.8 3.8 0 0 1-.3-7.6A5 5 0 0 1 18.2 13a3.4 3.4 0 0 1-.4 7z"/></symbol>
+  <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 4.6c1.1 1.7 2.3 2.7 4.3 2.7H21M3 17h3.5c1.4 0 2.4-.5 3.3-1.4M14.2 8.4c.9-.9 1.9-1.4 3.3-1.4H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
   <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".9"/><circle cx="4" cy="12" r=".9"/><circle cx="4" cy="18" r=".9"/></symbol>
   <symbol id="snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5"/></symbol>
   <symbol id="batt" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M21.5 10.5v3M11.5 9l-2 3h3l-2 3"/></symbol>
@@ -233,9 +239,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <div class="track" id="track">Nothing playing</div>
       <div class="progress"><span id="t-cur">0:00</span><div class="bar"><i id="t-bar"></i></div><span id="t-dur">0:00</span></div>
       <div class="controls">
+        <button class="round small" id="shufbtn" aria-label="Shuffle" aria-pressed="false"><svg class="i"><use href="#shuffle"/></svg></button>
         <button class="round" id="prevbtn" aria-label="Previous"><svg class="i"><use href="#prev"/></svg></button>
         <button class="round big" id="playbtn" aria-label="Play"><svg class="i"><use href="#play"/></svg></button>
         <button class="round" id="nextbtn" aria-label="Next"><svg class="i"><use href="#next"/></svg></button>
+        <span class="round small spacer" aria-hidden="true"></span>
       </div>
       <div class="slider">
         <svg class="i"><use href="#vol"/></svg>
@@ -389,6 +397,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   function mmss(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60}
   function setPlayIcon(on){var b=$('#playbtn');b.setAttribute('aria-label',on?'Pause':'Play');b.innerHTML='<svg class="i"><use href="#'+(on?'pause':'play')+'"/></svg>'}
   function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
+  var SHUF=false;try{SHUF=localStorage.getItem('shuffle')==='1'}catch(e){}
+  function reShuffle(){if(!ready||!player.setShuffle)return;setTimeout(function(){try{player.setShuffle(SHUF)}catch(e){}},1500)}
   function apply(){ /* send what we want to play to the player */
     if(!pending)return;
     if(!window.YT||!YT.Player){return}
@@ -397,7 +407,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       var p0=pending,vars={playsinline:1,rel:0,modestbranding:1};
       if(player){try{player.destroy()}catch(e){}player=null;ready=false;var old=$('#yt');if(old)old.parentNode.removeChild(old);$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>')}
       var opts={host:'https://www.youtube.com',playerVars:vars,events:{
-          onReady:function(){ready=true;player.setVolume(+$('#volume').value);if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
+          onReady:function(){ready=true;player.setVolume(+$('#volume').value);reShuffle();if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
           onStateChange:function(e){setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;nameFromPlayer(d)}},
           onError:function(e){$('#track').textContent='Can\'t play this here (error '+e.data+')';toast('Skipping: YouTube error '+e.data);setTimeout(function(){player.nextVideo()},1500)}
         }};
@@ -407,7 +417,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       return;
     }
     if(!ready)return;
-    var p=pending;pending=null;
+    var p=pending;pending=null;reShuffle();
     if(p.list)player[p.cue?'cuePlaylist':'loadPlaylist']({listType:'playlist',list:p.list});
     else player[p.cue?'cuePlaylist':'loadPlaylist'](p.ids,p.index||0);
   }
@@ -491,6 +501,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   $('#playbtn').onclick=function(){if(!ready||!player.getPlayerState)return needPl();
     player.getPlayerState()===1?player.pauseVideo():player.playVideo()};
   $('#nextbtn').onclick=function(){ready?player.nextVideo():needPl()};
+  $('#shufbtn').setAttribute('aria-pressed',SHUF);
+  $('#shufbtn').onclick=function(){SHUF=!SHUF;this.setAttribute('aria-pressed',SHUF);try{localStorage.setItem('shuffle',SHUF?'1':'0')}catch(e){}
+    if(ready&&player.setShuffle){try{player.setShuffle(SHUF)}catch(e){}}toast(SHUF?'Shuffle on':'Shuffle off')};
   $('#prevbtn').onclick=function(){ready?player.previousVideo():needPl()};
   $('#volume').addEventListener('input',function(){ready&&player.setVolume(+this.value)});
   setInterval(function(){if(!ready||!player.getDuration)return;var c=player.getCurrentTime(),d=player.getDuration();
