@@ -556,7 +556,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     if(!window.YT||!YT.Player){return}
     $('#vid-empty').style.display='none';
     if(!player||pending.v){ /* mixes (list starting RD) need a start video, so build a fresh player for them */
-      var p0=pending,vars={playsinline:1,rel:0,modestbranding:1};
+      var p0=pending,vars={playsinline:1,rel:0,modestbranding:1,controls:0,fs:0,iv_load_policy:3,disablekb:1};
       if(player){try{player.destroy()}catch(e){}player=null;ready=false;var old=$('#yt');if(old)old.parentNode.removeChild(old);$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>')}
       var opts={host:'https://www.youtube.com',playerVars:vars,events:{
           onReady:function(){ready=true;player.setVolume(+$('#volume').value);reShuffle();if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
