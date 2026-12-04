@@ -100,11 +100,15 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .pl button{border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px 22px;font-size:20px;background:var(--ink);color:var(--on-ink)}
 
 .card.music{position:relative}
-.chips{display:flex;gap:8px;overflow-x:auto;margin:-4px 0 12px;scrollbar-width:none}
-.chips:empty{display:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:var(--stroke) solid var(--line);border-radius:999px;padding:8px 16px;font-size:16px;white-space:nowrap}
-.chip[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.music-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.music-head .label{margin:0}
+.listbtn{display:flex;align-items:center;gap:8px;border:var(--stroke) solid var(--line);border-radius:999px;padding:7px 16px;font-size:16px}
+.listbtn svg.i{width:20px;height:20px}
+.listbtn[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.r[aria-current="true"]{background:var(--soft)}
+.r .ph{width:128px;height:72px;border-radius:6px;flex:none;background:var(--soft);display:grid;place-items:center}
+.r .ph svg.i{width:30px;height:30px}
+.r-head{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:8px 10px 4px}
 .results{position:absolute;left:12px;right:12px;bottom:12px;top:120px;overflow-y:auto;background:var(--panel);border:var(--stroke) solid var(--line);border-radius:16px;padding:8px;z-index:5}
 .results[hidden]{display:none}
 .r{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:12px;border-bottom:1px solid var(--soft)}
@@ -177,6 +181,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <symbol id="rain" viewBox="0 0 24 24"><path d="M7 15.5a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 7.5a4 4 0 0 1-.5 8z"/><path d="M8.5 18.5l-1 2.5M12.5 18.5l-1 2.5M16.5 18.5l-1 2.5"/></symbol>
   <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8z"/></symbol>
   <symbol id="cloudsun" viewBox="0 0 24 24"><path d="M8 5.5V4M3.5 9H2M4.8 5.8l-1-1M12.2 5.8l1-1"/><path d="M5.2 11.5A3.5 3.5 0 0 1 11 7.2"/><path d="M9 20a3.8 3.8 0 0 1-.3-7.6A5 5 0 0 1 18.2 13a3.4 3.4 0 0 1-.4 7z"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".9"/><circle cx="4" cy="12" r=".9"/><circle cx="4" cy="18" r=".9"/></symbol>
   <symbol id="snow" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 6l2.5-1.5M9.5 19.5L12 18l2.5 1.5"/></symbol>
   <symbol id="batt" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M21.5 10.5v3M11.5 9l-2 3h3l-2 3"/></symbol>
 </svg>
@@ -221,9 +226,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <button class="pill" onclick="toast('Swipe down from the top for Bluetooth')"><svg class="i"><use href="#bt"/></svg><span>Bluetooth<small>No speaker</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
     </div>
     <div class="card music">
-      <p class="label">Music</p>
+      <div class="music-head"><p class="label">Music</p><button class="listbtn" id="listbtn"><svg class="i"><use href="#list"/></svg>My list</button></div>
       <form class="pl" id="plform"><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
-      <div class="chips" id="chips"></div>
       <div class="results" id="results" hidden></div>
       <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Search below to start</span></div></div>
       <div class="track" id="track">Nothing playing</div>
@@ -394,7 +398,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       if(player){try{player.destroy()}catch(e){}player=null;ready=false;var old=$('#yt');if(old)old.parentNode.removeChild(old);$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>')}
       var opts={host:'https://www.youtube.com',playerVars:vars,events:{
           onReady:function(){ready=true;player.setVolume(+$('#volume').value);if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
-          onStateChange:function(e){setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title)$('#track').textContent=d.title},
+          onStateChange:function(e){setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;nameFromPlayer(d)}},
           onError:function(e){$('#track').textContent='Can\'t play this here (error '+e.data+')';toast('Skipping: YouTube error '+e.data);setTimeout(function(){player.nextVideo()},1500)}
         }};
       if(p0&&p0.v){opts.videoId=p0.v;vars.list=p0.list;vars.listType='playlist'}
@@ -405,7 +409,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     if(!ready)return;
     var p=pending;pending=null;
     if(p.list)player[p.cue?'cuePlaylist':'loadPlaylist']({listType:'playlist',list:p.list});
-    else player.loadPlaylist(p.ids,p.index||0);
+    else player[p.cue?'cuePlaylist':'loadPlaylist'](p.ids,p.index||0);
   }
   window.onYouTubeIframeAPIReady=function(){if(PL&&!pending)pending={list:PL,v:PLV,cue:true};apply()};
   (function(){var t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';
@@ -419,10 +423,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     queue=items.map(function(it){return it.id.videoId});
     box.innerHTML='<button class="r-close" aria-label="Close results">Close</button>'+items.map(function(it,i){
       return '<button class="r" data-i="'+i+'"><img loading="lazy" alt="" src="'+it.snippet.thumbnails['default'].url+'"><span>'+esc(it.snippet.title)+'<small>'+esc(it.snippet.channelTitle)+'</small></span></button>'}).join('');
-    box.style.top=($('#plform').offsetTop+$('#plform').offsetHeight+4)+'px';box.hidden=false;
+    box.style.top=($('#plform').offsetTop+$('#plform').offsetHeight+4)+'px';box.hidden=false;listOpen=false;$('#listbtn').setAttribute('aria-pressed','false');
   }
   $('#results').onclick=function(e){var b=e.target.closest('button');if(!b)return;
-    $('#results').hidden=true;if(b.classList.contains('r-close'))return;
+    openList(false);if(b.classList.contains('r-close'))return;
+    if(b.dataset.m!==undefined){playItem(+b.dataset.m,false);return}
     play({ids:queue,index:+b.dataset.i})};
   function search(q){
     if(!YT_KEY){toast('Search needs a YouTube API key (see YT_KEY in the file)');return}
@@ -439,21 +444,48 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   $('#plform').onsubmit=function(e){e.preventDefault();var v=$('#plinput').value.trim();if(!v)return;
     var id=plId(v);
     if(id){PL=id;PLV=vidOf(v);try{localStorage.setItem('playlist',id);localStorage.setItem('playlistV',PLV)}catch(x){}play({list:id,v:PLV});markChip(id);toast('Playlist saved');$('#plinput').value='';return}
+    var sv=vidOf(v)||((/youtu\.be\/([\w-]{11})/.exec(v)||[])[1]||'');
+    if(sv){play({ids:[sv],index:0});$('#plinput').value='';return}
     $('#plinput').blur();search(v)};
 
 
-  /* My playlists: read from playlists.json next to this page (edit it on GitHub to change the buttons) */
-  function markChip(id){$$('.chip').forEach(function(c){c.setAttribute('aria-pressed',c.dataset.id===id)})}
+  /* My list: everything in playlists.json (single videos, playlists and Mixes), shown like YouTube's side list */
+  var myList=[], listOpen=false, curKey='';
+  function nameFromPlayer(d){myList.forEach(function(x){if(x.v===d.video_id&&!x.name){x.name=d.title;if(listOpen)drawList()}});if(d.video_id){myList.forEach(function(x){if(!x.list&&x.v===d.video_id)curKey='V'+x.v})}}
+  function itemKey(it){return it.list?('L'+it.list):('V'+it.v)}
+  function markChip(id){curKey=id?('L'+id):curKey}
+  function thumb(it){return it.v?'<img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+it.v+'/mqdefault.jpg">':'<div class="ph"><svg class="i"><use href="#note"/></svg></div>'}
+  function kind(it){return it.list?(/^RD/.test(it.list)?'Mix':'Playlist'):'Video'}
+  function drawList(){
+    var box=$('#results');
+    if(!myList.length){box.innerHTML='<button class="r-close">Close</button><p class="r-none">Nothing added yet.<br>Add links to playlists.json on GitHub.</p>';return}
+    box.innerHTML='<button class="r-close" aria-label="Close list">Close</button><div class="r-head">My list · '+myList.length+'</div>'+myList.map(function(it,i){
+      return '<button class="r" data-m="'+i+'" aria-current="'+(itemKey(it)===curKey)+'">'+thumb(it)+'<span>'+esc(it.name||it.v||'Untitled')+'<small>'+kind(it)+'</small></span></button>'}).join('');
+  }
+  function openList(on){listOpen=on;$('#listbtn').setAttribute('aria-pressed',on);var box=$('#results');
+    if(on){drawList();box.style.top=($('#plform').offsetTop+$('#plform').offsetHeight+4)+'px';box.hidden=false}else box.hidden=true}
+  function playItem(i,cue){var it=myList[i];if(!it)return;curKey=itemKey(it);
+    if(it.list){PL=it.list;PLV=it.v||'';try{localStorage.setItem('playlist',PL);localStorage.setItem('playlistV',PLV)}catch(x){}play({list:it.list,v:it.v,cue:cue})}
+    else{ /* single videos play as one queue in list order, so next/previous walk through them */
+      var singles=myList.filter(function(x){return !x.list}),ids=singles.map(function(x){return x.v});
+      PL='';try{localStorage.setItem('playlist','');localStorage.setItem('mylistV',it.v)}catch(x){}
+      play({ids:ids,index:ids.indexOf(it.v),cue:cue})}
+  }
+  $('#listbtn').onclick=function(){openList(!listOpen)};
   (function(){
     var r=new XMLHttpRequest();r.open('GET','playlists.json?'+Date.now());r.timeout=15000;
     r.onload=function(){if(r.status!==200)return;var list;try{list=JSON.parse(r.responseText)}catch(e){toast('playlists.json has a typo');return}
-      var html='';(list||[]).forEach(function(p){var id=plId(p.link||'');if(id)html+='<button class="chip" data-id="'+id+'" data-v="'+vidOf(p.link||'')+'">'+esc(p.name||'Playlist')+'</button>'});
-      $('#chips').innerHTML=html;markChip(PL);
-      if(!PL&&list&&list.length){var first=plId(list[0].link||'');if(first){PL=first;PLV=vidOf(list[0].link||'');if(!pending)play({list:first,v:PLV,cue:true});markChip(first)}}};
+      myList=(list||[]).map(function(p){var l=p.link||'';return {name:p.name||'',list:plId(l),v:vidOf(l)||((/youtu\.be\/([\w-]{11})/.exec(l)||[])[1]||'')}}).filter(function(x){return x.list||x.v});
+      /* fill in missing video titles (1 unit per load, only when a key is set) */
+      var need=myList.filter(function(x){return !x.name&&x.v}).map(function(x){return x.v});
+      if(YT_KEY&&need.length){var q=new XMLHttpRequest();q.open('GET','https://www.googleapis.com/youtube/v3/videos?part=snippet&id='+need.slice(0,50).join(',')+'&key='+YT_KEY);
+        q.onload=function(){try{(JSON.parse(q.responseText).items||[]).forEach(function(v){myList.forEach(function(x){if(x.v===v.id&&!x.name)x.name=v.snippet.title})})}catch(e){}if(listOpen)drawList()};q.send()}
+      if(PL)curKey='L'+PL;
+      if(!PL&&!pending&&myList.length){playItem(0,true)}
+      if(!player||!ready)openList(true);
+    };
     r.send();
   })();
-  $('#chips').onclick=function(e){var b=e.target.closest('.chip');if(!b)return;
-    PL=b.dataset.id;PLV=b.dataset.v||'';try{localStorage.setItem('playlist',PL);localStorage.setItem('playlistV',PLV)}catch(x){}markChip(PL);$('#results').hidden=true;play({list:PL,v:PLV});toast(b.textContent)};
 
   function needPl(){toast(ready?'Search for something first':(PL||pending?'Player still loading':'Search or paste a playlist first'));return false}
   $('#playbtn').onclick=function(){if(!ready||!player.getPlayerState)return needPl();
