@@ -94,19 +94,20 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .music .progress{margin-top:10px}
 .music .controls{margin:12px 0 2px}
 .music .slider{margin-top:6px;margin-bottom:12px}
-.pl{display:flex;gap:8px;margin-top:auto}
-.pl input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:9px 14px}
+.pl{display:flex;gap:10px;margin:0 0 14px}
+.pl input{flex:1;min-width:0;font:inherit;font-size:20px;color:var(--ink);background:transparent;border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px 20px}
 .pl input::placeholder{color:var(--muted)}
-.pl button{border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:9px 16px;font-size:14px}
+.pl button{border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px 22px;font-size:20px;background:var(--ink);color:var(--on-ink)}
 
-.results{position:absolute;inset:0;overflow-y:auto;background:var(--panel);padding:6px;z-index:2}
+.card.music{position:relative}
+.results{position:absolute;left:12px;right:12px;bottom:12px;top:120px;overflow-y:auto;background:var(--panel);border:var(--stroke) solid var(--line);border-radius:16px;padding:8px;z-index:5}
 .results[hidden]{display:none}
-.r{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:6px;border-radius:10px}
+.r{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:12px;border-bottom:1px solid var(--soft)}
 .r:active{background:var(--soft)}
-.r img{width:72px;height:54px;object-fit:cover;border-radius:6px;flex:none;background:var(--soft)}
-.r span{font-size:14px;line-height:1.25;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.r small{display:block;color:var(--muted);font-size:12px}
-.r-close{position:sticky;top:0;float:right;width:30px;height:30px;border-radius:50%;border:var(--stroke) solid var(--line);background:var(--panel);z-index:1}
+.r img{width:128px;height:72px;object-fit:cover;border-radius:6px;flex:none;background:var(--soft)}
+.r span{font-size:19px;line-height:1.3;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.r small{display:block;color:var(--muted);font-size:15px;margin-top:4px}
+.r-close{position:sticky;top:0;float:right;padding:8px 18px;font-size:17px;border-radius:999px;border:var(--stroke) solid var(--line);background:var(--panel);z-index:1}
 .r-none{text-align:center;color:var(--muted);margin-top:40px}
 
 /* Sliders (styled like the screenshot: minus, thick bar, plus) */
@@ -216,7 +217,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     </div>
     <div class="card music">
       <p class="label">Music</p>
-      <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Search below to start</span></div><div class="results" id="results" hidden></div></div>
+      <form class="pl" id="plform"><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
+      <div class="results" id="results" hidden></div>
+      <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Search below to start</span></div></div>
       <div class="track" id="track">Nothing playing</div>
       <div class="progress"><span id="t-cur">0:00</span><div class="bar"><i id="t-bar"></i></div><span id="t-dur">0:00</span></div>
       <div class="controls">
@@ -230,7 +233,6 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
         <input type="range" id="volume" min="0" max="100" value="55" aria-label="Volume">
         <button class="pm" data-step="10" data-for="volume" aria-label="Volume up"><svg class="i"><use href="#plus"/></svg></button>
       </div>
-      <form class="pl" id="plform"><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube, or paste a playlist link" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
     </div>
   </section>
 
@@ -274,7 +276,10 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
 
   /* Fit: the tablet's browser reports a ~960px-wide screen, so scale the 1280x800 layout down to fill it exactly */
+  var fitW=0;
   function fitScreen(){var w=window.innerWidth,h=window.innerHeight,r=document.documentElement;
+    if(w===fitW)return; /* height-only change = on-screen keyboard: keep the layout as is */
+    fitW=w;
     if(w>h&&w>=800&&w<1280){var z=Math.min(w/1280,h/800);r.classList.add('fit');r.style.zoom=z;
       document.getElementById('screen').style.height=(h/z)+'px'}
     else{r.classList.remove('fit');r.style.zoom='';document.getElementById('screen').style.height=''}}
@@ -400,9 +405,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     var box=$('#results');
     if(!items.length){box.innerHTML='<p class="r-none">No results</p>';box.hidden=false;return}
     queue=items.map(function(it){return it.id.videoId});
-    box.innerHTML='<button class="r-close" aria-label="Close results">✕</button>'+items.map(function(it,i){
+    box.innerHTML='<button class="r-close" aria-label="Close results">Close</button>'+items.map(function(it,i){
       return '<button class="r" data-i="'+i+'"><img loading="lazy" alt="" src="'+it.snippet.thumbnails['default'].url+'"><span>'+esc(it.snippet.title)+'<small>'+esc(it.snippet.channelTitle)+'</small></span></button>'}).join('');
-    box.hidden=false;
+    box.style.top=($('#plform').offsetTop+$('#plform').offsetHeight+4)+'px';box.hidden=false;
   }
   $('#results').onclick=function(e){var b=e.target.closest('button');if(!b)return;
     $('#results').hidden=true;if(b.classList.contains('r-close'))return;
