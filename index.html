@@ -698,9 +698,11 @@ button:active{transform:scale(.93)}
       if(player){try{player.destroy()}catch(e){}player=null;ready=false;var old=$('#yt');if(old)old.parentNode.removeChild(old);$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>')}
       var opts={host:'https://www.youtube.com',playerVars:vars,events:{
           onReady:function(){ready=true;player.setVolume(+$('#volume').value);reShuffle();if(p0&&p0.v){pending=null;if(!p0.cue)player.playVideo()}else apply()},
-          onStateChange:function(e){if(e.data!==3)setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;$('#artist').textContent=d.author||'';nameFromPlayer(d)}},
+          onStateChange:function(e){if(e.data===1)skips=0;if(e.data!==3)setPlayIcon(e.data===1);var d=player.getVideoData&&player.getVideoData();if(d&&d.title){$('#track').textContent=d.title;$('#artist').textContent=d.author||'';nameFromPlayer(d)}},
           onError:function(e){if(e.data===2&&lastWhat&&!retried){retried=true;$('#track').textContent='Retrying…';var w=lastWhat;w.cue=false;setTimeout(function(){play(w)},1500);return}
-            $('#track').textContent='Can\'t play this here (error '+e.data+')';toast('Skipping: YouTube error '+e.data);setTimeout(function(){player.nextVideo()},1500)}
+            /* 150/101 = owner blocks playing outside YouTube (common when shuffle lands on another song in a Mix): skip quietly, max 6 in a row */
+            if((e.data===150||e.data===101)&&skips<6){skips++;$('#artist').textContent='Skipping a song YouTube won\'t play here…';setTimeout(function(){player.nextVideo()},300);return}
+            $('#track').textContent='Can\'t play this here (error '+e.data+')';toast(skips>=6?'Several songs in a row are blocked here':'Skipping: YouTube error '+e.data);skips=0;setTimeout(function(){player.nextVideo()},1500)}
         }};
       if(p0&&p0.v){opts.videoId=p0.v;vars.list=p0.list;vars.listType='playlist'}
       if(!$('#yt'))$('.video').insertAdjacentHTML('afterbegin','<div id="yt"></div>');
@@ -715,7 +717,7 @@ button:active{transform:scale(.93)}
   window.onYouTubeIframeAPIReady=function(){if(PL&&!pending)pending={list:PL,v:PLV,cue:true};apply()};
   (function(){var t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';
     t.onerror=function(){$('#track').textContent='Player needs Wi-Fi'};document.head.appendChild(t)})();
-  var lastWhat=null,retried=false;
+  var lastWhat=null,retried=false,skips=0;
   function play(what){if(what!==lastWhat)retried=false;lastWhat=what;pending=what;apply()}
 
   /* Search results drawn over the video area */
