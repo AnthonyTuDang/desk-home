@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .top .tools{display:flex;align-items:center;gap:18px;color:var(--ink)}
 .top .status{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px}
 .col{display:grid;gap:20px;grid-template-rows:auto 1fr;min-width:0}
-.col.lights{grid-template-rows:1fr}
+.col.music-col{grid-template-rows:1fr}
 .col>.card:last-child{display:flex;flex-direction:column}
 
 .card{border:var(--stroke) solid var(--line);border-radius:var(--r-card);background:var(--panel);padding:20px 22px;min-width:0;transition:background .6s,border-color .6s}
@@ -152,8 +152,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 
 /* Lights */
 .plugs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.plug{border:var(--stroke) solid var(--line);border-radius:18px;padding:22px 10px 18px;display:grid;justify-items:center;align-content:center;gap:10px;font-size:16px;transition:background .25s,color .25s}
-.plug svg.i{width:34px;height:34px}
+.plug{border:var(--stroke) solid var(--line);border-radius:18px;padding:10px 6px;display:grid;justify-items:center;align-content:center;gap:5px;font-size:15px;transition:background .25s,color .25s}
+.plug svg.i{width:28px;height:28px}
+.plugs{grid-auto-rows:1fr}
 .plug small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .plug[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
 .plug[aria-pressed="true"] small{color:var(--on-ink);opacity:.75}
@@ -161,8 +162,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .scene{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;font-size:17px;border:var(--stroke) solid var(--soft);text-align:left}
 .scene svg.i{width:28px;height:28px}
 .scenes-label{margin:18px 0 0}
-.lights .plugs{flex:1 1 0;min-height:110px;max-height:190px}
-.lights .scenes{flex:1 1 0;min-height:120px;max-height:210px;grid-auto-rows:1fr}
+.lights .plugs{flex:1.4 1 0;min-height:150px;max-height:230px}
+.lights .scenes{flex:1 1 0;min-height:100px;max-height:150px;grid-auto-rows:1fr}
+.lights .scene{padding:8px 16px}
 .scene[aria-pressed="true"]{border-color:var(--line);background:var(--soft)}
 .bulbs{margin-top:auto;padding-top:16px;border-top:1px solid var(--soft)}
 .label .soon{font-style:normal;text-transform:none;letter-spacing:0;margin-left:6px;opacity:.8}
@@ -181,7 +183,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 :root.fit,:root.fit body{overflow:hidden}
 :root.fit .screen{grid-template-rows:auto minmax(0,1fr)}
 :root.fit .col{grid-template-rows:auto minmax(0,1fr);min-height:0}
-:root.fit .col.lights{grid-template-rows:minmax(0,1fr)}
+:root.fit .col.music-col{grid-template-rows:minmax(0,1fr)}
 :root.fit .card{min-height:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -195,6 +197,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><path d="M15 4h3l-3 3h3"/></symbol>
   <symbol id="lamp" viewBox="0 0 24 24"><path d="M5 11a7 7 0 0 1 14 0z"/><path d="M12 11v8M8.5 20.5h7"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17h6M10 20.5h4M8.5 14.5A6 6 0 1 1 15.5 14.5c-.6.6-.5 1.5-.5 2.5H9c0-1 .1-1.9-.5-2.5z"/></symbol>
+  <symbol id="floorlamp" viewBox="0 0 24 24"><path d="M8 3h8l2 6H6z"/><path d="M12 9v12M8.5 21h7"/></symbol>
   <symbol id="bulboff" viewBox="0 0 24 24"><path d="M9 17h6M10 20.5h4M8.5 14.5A6 6 0 1 1 15.5 14.5c-.6.6-.5 1.5-.5 2.5H9c0-1 .1-1.9-.5-2.5z"/><path d="M4 4l16 16"/></symbol>
   <symbol id="plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21"/></symbol>
   <symbol id="string" viewBox="0 0 24 24"><path d="M2 6c4 5 16 5 20 0"/><path d="M6 9v2.5M12 10.2v2.5M18 9v2.5"/><circle cx="6" cy="13.5" r="1.6"/><circle cx="12" cy="14.7" r="1.6"/><circle cx="18" cy="13.5" r="1.6"/></symbol>
@@ -253,12 +257,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     </div>
   </section>
 
-  <!-- Column 2: connections + music -->
-  <section class="col">
-    <div class="pills">
-      <button class="pill" onclick="openSettings('wifi')"><svg class="i"><use href="#wifi"/></svg><span>Wi-Fi<small id="net">Connected</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
-      <button class="pill" onclick="openSettings('bt')"><svg class="i"><use href="#bt"/></svg><span>Bluetooth<small>No speaker</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
-    </div>
+  <!-- Column 2: music -->
+  <section class="col music-col">
     <div class="card music">
       <div class="music-head"><p class="label">Music</p><button class="listbtn" id="listbtn"><svg class="i"><use href="#list"/></svg>My list</button></div>
       <form class="pl" id="plform"><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
@@ -283,14 +283,21 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     </div>
   </section>
 
-  <!-- Column 3: lights -->
+  <!-- Column 3: connections + lighting -->
   <section class="col lights">
+    <div class="pills">
+      <button class="pill" onclick="openSettings('wifi')"><svg class="i"><use href="#wifi"/></svg><span>Wi-Fi<small id="net">Connected</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
+      <button class="pill" onclick="openSettings('bt')"><svg class="i"><use href="#bt"/></svg><span>Bluetooth<small>No speaker</small></span><svg class="i" style="width:18px;height:18px"><use href="#chev"/></svg></button>
+    </div>
     <div class="card">
-      <p class="label">Smart plugs <em class="soon">preview until Vancouver</em></p>
+      <p class="label">Lighting <em class="soon">preview until Vancouver</em></p>
       <div class="plugs">
         <button class="plug" aria-pressed="true" data-name="Desk lamp"><svg class="i"><use href="#lamp"/></svg>Desk lamp<small>On</small></button>
+        <button class="plug" aria-pressed="false" data-name="Bedside lamp"><svg class="i"><use href="#lamp"/></svg>Bedside<small>Off</small></button>
+        <button class="plug" aria-pressed="false" data-name="Floor lamp"><svg class="i"><use href="#floorlamp"/></svg>Floor lamp<small>Off</small></button>
         <button class="plug" aria-pressed="false" data-name="Fairy lights"><svg class="i"><use href="#string"/></svg>Fairy lights<small>Off</small></button>
-        <button class="plug" aria-pressed="false" data-name="Fan"><svg class="i"><use href="#fan"/></svg>Fan<small>Off</small></button>
+        <button class="plug" aria-pressed="false" data-name="Shelf light"><svg class="i"><use href="#bulb"/></svg>Shelf light<small>Off</small></button>
+        <button class="plug" aria-pressed="false" data-name="Kitchen light"><svg class="i"><use href="#bulb"/></svg>Kitchen<small>Off</small></button>
       </div>
       <p class="label scenes-label">Scenes</p>
       <div class="scenes" style="margin-top:10px;padding-top:0;border-top:0">
@@ -575,13 +582,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   $$('.pm').forEach(function(b){b.onclick=function(){var r=document.getElementById(b.dataset.for);
     r.value=Math.max(+r.min,Math.min(+r.max,+r.value+ +b.dataset.step));fill(r);r.dispatchEvent(new Event('input'))}});
 
-  /* Plugs: placeholder. Later each tap calls the tablet's own little server, e.g. fetch('http://127.0.0.1:8765/plug/desk-lamp/toggle') */
+  /* Lighting (Tapo plugs): placeholder. Later each tap calls the tablet's own little server, e.g. fetch('http://127.0.0.1:8765/plug/desk-lamp/toggle') */
   function setPlug(b,on){b.setAttribute('aria-pressed',on);b.querySelector('small').textContent=on?'On':'Off'}
   $$('.plug').forEach(function(b){b.onclick=function(){var on=b.getAttribute('aria-pressed')!=='true';setPlug(b,on);
     toast(b.dataset.name+' '+(on?'on':'off')+' (preview only)')}});
 
   /* Scenes */
-  var plugs=$$('.plug'), scenes={day:[1,0,0],night:[1,1,0],bed:[0,1,0],off:[0,0,0]};
+  var plugs=$$('.plug'), scenes={day:[1,0,0,0,1,1],night:[1,0,1,1,1,0],bed:[0,1,0,1,0,0],off:[0,0,0,0,0,0]};
   $$('.scene').forEach(function(s){s.onclick=function(){
     $$('.scene').forEach(function(x){x.setAttribute('aria-pressed',x===s)});
     var k=s.dataset.scene; scenes[k].forEach(function(on,i){setPlug(plugs[i],!!on)});
