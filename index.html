@@ -185,7 +185,40 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 :root.fit .col{grid-template-rows:auto minmax(0,1fr);min-height:0}
 :root.fit .col.music-col{grid-template-rows:minmax(0,1fr)}
 :root.fit .card{min-height:0}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Swipeable screens (left/right, like a phone home screen) */
+.pages{display:flex;width:100%;height:100vh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always}
+.screen.page{min-height:0;height:100%;overflow-y:auto}
+.dots{position:fixed;left:50%;bottom:7px;transform:translateX(-50%);display:flex;gap:10px;z-index:4}
+.dots button{width:8px;height:8px;border-radius:50%;background:var(--line);opacity:.3;padding:0}
+.dots button[aria-current="true"]{opacity:.85}
+/* Flip clock */
+.clockpage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;box-sizing:border-box;padding:40px}
+.flipwrap{display:flex;gap:36px;padding:26px;border-radius:44px;background:#F4F1EE;box-shadow:0 2px 0 rgba(0,0,0,.04)}
+:root[data-dim="1"] .flipwrap{background:#1A1512}
+.flip{position:relative;width:440px;height:470px;border-radius:30px;background:#171717;color:#D8D4D0;perspective:1400px;
+  font-family:var(--display);font-weight:500;font-size:290px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.flip .half{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:#171717}
+.flip .top{top:0;border-radius:30px 30px 0 0}
+.flip .bot{top:50%;border-radius:0 0 30px 30px}
+.flip .half span{position:absolute;left:0;right:0;height:470px;display:flex;align-items:center;justify-content:center}
+.flip .bot span{top:-235px}
+.flip .half span{padding-top:.14em;box-sizing:border-box}
+.flip .top span{top:0}
+.flip::after{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:#F4F1EE;z-index:3}
+:root[data-dim="1"] .flip::after{background:#1A1512}
+:root[data-dim="1"] .flip,:root[data-dim="1"] .flip em{color:#9A928B}
+.flip .flap1,.flip .flap2{visibility:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;z-index:2}
+.flip .flap1{transform-origin:50% 100%}
+.flip .flap2{transform-origin:50% 0}
+.flip.go .flap1{visibility:visible;animation:fl1 .3s ease-in forwards}
+.flip.go .flap2{visibility:visible;transform:rotateX(90deg);animation:fl2 .3s ease-out .3s forwards}
+@keyframes fl1{to{transform:rotateX(-90deg)}}
+@keyframes fl2{to{transform:rotateX(0)}}
+.flip em{position:absolute;left:26px;bottom:22px;font-style:normal;font-size:26px;font-weight:500;letter-spacing:.04em;z-index:4;color:#D8D4D0}
+.clock-date{font-family:var(--display);font-weight:300;font-size:34px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.flip.go .flap1,.flip.go .flap2{animation:none;visibility:hidden}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -222,7 +255,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <symbol id="batt" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M21.5 10.5v3M11.5 9l-2 3h3l-2 3"/></symbol>
 </svg>
 
-<main class="screen" id="screen">
+<div class="pages" id="pages">
+<main class="screen page" id="screen">
   <header class="top">
     <h1>Desk</h1>
     <div class="tools">
@@ -324,6 +358,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     </div>
   </section>
 </main>
+<section class="page clockpage" id="clockpage" aria-label="Flip clock">
+  <div class="flipwrap">
+    <div class="flip" id="fh"><div class="half top"><span></span></div><div class="half bot"><span></span></div><div class="half top flap1"><span></span></div><div class="half bot flap2"><span></span></div><em id="fap">AM</em></div>
+    <div class="flip" id="fm"><div class="half top"><span></span></div><div class="half bot"><span></span></div><div class="half top flap1"><span></span></div><div class="half bot flap2"><span></span></div></div>
+  </div>
+  <div class="clock-date" id="cdate"></div>
+</section>
+</div>
+<nav class="dots" id="dots" aria-label="Screens"><button aria-label="Home screen" aria-current="true"></button><button aria-label="Clock screen" aria-current="false"></button></nav>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -336,8 +379,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     if(w===fitW)return; /* height-only change = on-screen keyboard: keep the layout as is */
     fitW=w;
     if(w>h&&w>=800&&w<1280){var z=Math.min(w/1280,h/800);r.classList.add('fit');r.style.zoom=z;
-      document.getElementById('screen').style.height=(h/z)+'px'}
-    else{r.classList.remove('fit');r.style.zoom='';document.getElementById('screen').style.height=''}}
+      document.getElementById('screen').style.height=(h/z)+'px';document.getElementById('pages').style.height=(h/z)+'px'}
+    else{r.classList.remove('fit');r.style.zoom='';document.getElementById('screen').style.height='';document.getElementById('pages').style.height=''}}
   fitScreen(); window.addEventListener('resize',fitScreen);
 
   /* Daily refresh at 4 AM so changes published online show up without touching the tablet */
@@ -358,8 +401,20 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     h=h%12||12;
     $('#time').innerHTML=h+':'+(m<10?'0':'')+m+'<small>'+ap+'</small>';
     $('#date').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+    flipTo('#fh',String(h));flipTo('#fm',(m<10?'0':'')+m);$('#fap').textContent=ap;$('#cdate').textContent=$('#date').textContent;
   }
-  tick(); setInterval(tick,10000);
+  function flipTo(sel,v){var c=$(sel),sp=c.querySelectorAll('span'),old=c.dataset.v;
+    if(old===v)return;c.dataset.v=v;
+    if(old===undefined||document.hidden){for(var i=0;i<4;i++)sp[i].textContent=v;return}
+    sp[0].textContent=v;sp[1].textContent=old;sp[2].textContent=old;sp[3].textContent=v;
+    c.classList.remove('go');void c.offsetWidth;c.classList.add('go');
+    setTimeout(function(){sp[1].textContent=v;c.classList.remove('go')},650)}
+  tick(); setInterval(tick,5000);
+  /* Screen dots follow the swipe; tapping a dot jumps there */
+  var pg=$('#pages'),dots=$$('#dots button');
+  function curPage(){return Math.round(pg.scrollLeft/pg.clientWidth)}
+  pg.addEventListener('scroll',function(){var n=curPage();dots.forEach(function(b,i){b.setAttribute('aria-current',i===n)})},{passive:true});
+  dots.forEach(function(b,i){b.onclick=function(){pg.scrollTo({left:i*pg.clientWidth,behavior:'smooth'})}});
 
   /* Weather: Open-Meteo, no key. Seattle for now; change LAT/LON for Vancouver (49.27, -123.00). */
   var LAT=47.61, LON=-122.33, PLACE='Seattle';
