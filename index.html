@@ -100,6 +100,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px dashed var(
 .pl button{border:var(--stroke) solid var(--line);border-radius:var(--r-pill);padding:12px 22px;font-size:20px;background:var(--ink);color:var(--on-ink)}
 
 .card.music{position:relative}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:-4px 0 12px;scrollbar-width:none}
+.chips:empty{display:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:var(--stroke) solid var(--line);border-radius:999px;padding:8px 16px;font-size:16px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
 .results{position:absolute;left:12px;right:12px;bottom:12px;top:120px;overflow-y:auto;background:var(--panel);border:var(--stroke) solid var(--line);border-radius:16px;padding:8px;z-index:5}
 .results[hidden]{display:none}
 .r{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:12px;border-bottom:1px solid var(--soft)}
@@ -218,6 +223,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <div class="card music">
       <p class="label">Music</p>
       <form class="pl" id="plform"><input id="plinput" type="search" enterkeyhint="search" placeholder="Search YouTube" aria-label="Search YouTube or paste a playlist link"><button type="submit">Go</button></form>
+      <div class="chips" id="chips"></div>
       <div class="results" id="results" hidden></div>
       <div class="video"><div id="yt"></div><div class="vid-empty" id="vid-empty"><svg class="i"><use href="#note"/></svg><span>Search below to start</span></div></div>
       <div class="track" id="track">Nothing playing</div>
@@ -426,8 +432,22 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   }
   $('#plform').onsubmit=function(e){e.preventDefault();var v=$('#plinput').value.trim();if(!v)return;
     var id=plId(v);
-    if(id){PL=id;try{localStorage.setItem('playlist',id)}catch(x){}play({list:id});toast('Playlist saved');$('#plinput').value='';return}
+    if(id){PL=id;try{localStorage.setItem('playlist',id)}catch(x){}play({list:id});markChip(id);toast('Playlist saved');$('#plinput').value='';return}
     $('#plinput').blur();search(v)};
+
+
+  /* My playlists: read from playlists.json next to this page (edit it on GitHub to change the buttons) */
+  function markChip(id){$$('.chip').forEach(function(c){c.setAttribute('aria-pressed',c.dataset.id===id)})}
+  (function(){
+    var r=new XMLHttpRequest();r.open('GET','playlists.json?'+Date.now());r.timeout=15000;
+    r.onload=function(){if(r.status!==200)return;var list;try{list=JSON.parse(r.responseText)}catch(e){toast('playlists.json has a typo');return}
+      var html='';(list||[]).forEach(function(p){var id=plId(p.link||'');if(id)html+='<button class="chip" data-id="'+id+'">'+esc(p.name||'Playlist')+'</button>'});
+      $('#chips').innerHTML=html;markChip(PL);
+      if(!PL&&list&&list.length){var first=plId(list[0].link||'');if(first){PL=first;if(!pending)play({list:first,cue:true});markChip(first)}}};
+    r.send();
+  })();
+  $('#chips').onclick=function(e){var b=e.target.closest('.chip');if(!b)return;
+    PL=b.dataset.id;try{localStorage.setItem('playlist',PL)}catch(x){}markChip(PL);$('#results').hidden=true;play({list:PL});toast(b.textContent)};
 
   function needPl(){toast(ready?'Search for something first':(PL||pending?'Player still loading':'Search or paste a playlist first'));return false}
   $('#playbtn').onclick=function(){if(!ready||!player.getPlayerState)return needPl();
