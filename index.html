@@ -279,6 +279,16 @@ button:active{transform:scale(.93)}
 .round:active,.pm:active,.pill:active,.plug:active,.scene:active,.listbtn:active,.plan-edit:active{box-shadow:0 0 0 6px var(--soft)}
 .r:active{transform:scale(.98)}
 .r.loading{background:var(--soft)}
+/* songs inside the playing mix/playlist, shown under its row in My list */
+.tk-head{display:flex;justify-content:space-between;align-items:center;width:100%;padding:4px 10px 4px 24px;font-size:13px;color:var(--muted);letter-spacing:.04em}
+.tk-head svg.i{width:16px;height:16px;transition:transform .15s;transform:rotate(90deg)}
+.tk-head[aria-expanded="false"] svg.i{transform:none}
+.tk{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:5px 8px 5px 24px;border-radius:10px}
+.tk img{width:56px;height:32px;object-fit:cover;border-radius:4px;flex:none;background:var(--soft)}
+.tk em{font-style:normal;font-size:12px;color:var(--muted);width:20px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.tk span{font-size:14px;line-height:1.25;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tk[aria-current="true"]{background:var(--soft)}
+.tk[aria-current="true"] em{color:var(--ink)}
 .r.loading small::after{content:" · loading…"}
 /* DJ deck: spinning platter (play/pause in the middle, song progress as the glowing ring), pads, volume fader */
 .deck{--led:#FF8A3D;margin-top:12px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;
@@ -759,6 +769,7 @@ button:active{transform:scale(.93)}
     box.style.top=($('#plform').offsetTop+$('#plform').offsetHeight+4)+'px';box.hidden=false;listOpen=false;$('#listbtn').setAttribute('aria-pressed','false');
   }
   $('#results').onclick=function(e){var b=e.target.closest('button');if(!b)return;
+    if(b.classList.contains('tk')||b.classList.contains('tk-head')){tkClick(e);return}
     openList(false);if(b.classList.contains('r-close'))return;
     if(b.dataset.m!==undefined){startTap(+b.dataset.m);return}
     play({ids:queue,index:+b.dataset.i})};
@@ -789,15 +800,31 @@ button:active{transform:scale(.93)}
   function markChip(id){curKey=id?('L'+id):curKey}
   function thumb(it){return it.v?'<img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+it.v+'/mqdefault.jpg">':'<div class="ph"><svg class="i"><use href="#note"/></svg></div>'}
   function kind(it){return it.list?(/^RD/.test(it.list)?'Mix':'Playlist'):'Video'}
+  /* Songs in the playing mix/playlist: ids come from the player, titles from noembed (remembered) */
+  var TT={};try{TT=JSON.parse(localStorage.getItem('titles')||'{}')}catch(e){}
+  var tkOpen=true,tkIds=[],tkCur=-1,tkAsked={};
+  function tkTitle(v){if(TT[v])return TT[v];if(!tkAsked[v]){tkAsked[v]=1;var q=new XMLHttpRequest();
+      q.open('GET','https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+v));q.timeout=10000;
+      q.onload=function(){try{var j=JSON.parse(q.responseText);if(j.title){TT[v]=j.title;try{localStorage.setItem('titles',JSON.stringify(TT))}catch(e){}tkSoon()}}catch(e){}};q.send()}
+    return ''}
+  var tkT=0;function tkSoon(){clearTimeout(tkT);tkT=setTimeout(tkRedraw,300)}
+  function tkRedraw(){if(listOpen)drawList();else drawInline()}
+  function tracksHtml(it){if(!it.list||itemKey(it)!==curKey||tkIds.length<2)return '';
+    var h='<button class="tk-head" aria-expanded="'+tkOpen+'"><span>'+tkIds.length+' songs in this '+kind(it).toLowerCase()+'</span><svg class="i"><use href="#chev"/></svg></button>';
+    if(!tkOpen)return h;
+    return h+tkIds.map(function(v,k){var t=tkTitle(v);
+      return '<button class="tk" data-k="'+k+'" aria-current="'+(k===tkCur)+'"><em>'+(k===tkCur?'▶':k+1)+'</em><img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+v+'/default.jpg"><span>'+esc(t||'Loading…')+'</span></button>'}).join('')}
+  setInterval(function(){if(!ready||!player.getPlaylist)return;var ids=(onSingle()?null:player.getPlaylist())||[],i=player.getPlaylistIndex?player.getPlaylistIndex():-1;
+    if(ids.join()!==tkIds.join()||i!==tkCur){var first=ids.join()!==tkIds.join();tkIds=ids.slice();tkCur=i;tkRedraw();
+      var c=document.querySelector('#inlist .tk[aria-current="true"]');if(c&&first)c.scrollIntoView({block:'nearest'})}},1500);
   function rowsHtml(){return myList.map(function(it,i){
-      return '<button class="r" data-m="'+i+'" aria-current="'+(itemKey(it)===curKey)+'">'+thumb(it)+'<span>'+esc(it.name||it.v||'Untitled')+'<small>'+kind(it)+'</small></span></button>'}).join('')}
+      return '<button class="r" data-m="'+i+'" aria-current="'+(itemKey(it)===curKey)+'">'+thumb(it)+'<span>'+esc(it.name||it.v||'Untitled')+'<small>'+kind(it)+'</small></span></button>'+tracksHtml(it)}).join('')}
   function drawInline(){var el=$('#inlist');if(!el)return;
     if($('#track').textContent==='Nothing playing'){myList.forEach(function(x){if(itemKey(x)===curKey&&x.name)$('#track').textContent=x.name})}el.innerHTML=myList.length?('<div class="r-head">My list · '+myList.length+'</div>'+rowsHtml()):''}
   function drawList(){drawInline();
     var box=$('#results');
     if(!myList.length){box.innerHTML='<button class="r-close">Close</button><p class="r-none">Nothing added yet.<br>Add links to playlists.json on GitHub.</p>';return}
-    box.innerHTML='<button class="r-close" aria-label="Close list">Close</button><div class="r-head">My list · '+myList.length+'</div>'+myList.map(function(it,i){
-      return '<button class="r" data-m="'+i+'" aria-current="'+(itemKey(it)===curKey)+'">'+thumb(it)+'<span>'+esc(it.name||it.v||'Untitled')+'<small>'+kind(it)+'</small></span></button>'}).join('');
+    box.innerHTML='<button class="r-close" aria-label="Close list">Close</button><div class="r-head">My list · '+myList.length+'</div>'+rowsHtml();
   }
   function openList(on){listOpen=on;$('#listbtn').setAttribute('aria-pressed',on);var box=$('#results');
     if(on){drawList();box.style.top=($('#plform').offsetTop+$('#plform').offsetHeight+4)+'px';box.hidden=false}else box.hidden=true}
@@ -822,13 +849,16 @@ button:active{transform:scale(.93)}
       if(st===1||st===3){drawInline();return}
       if(++tries<=6){if(ready&&(st===5||st===-1||st===2)){try{player.playVideo()}catch(e){}}chk()}
       else{drawInline();toast('Tap ▶ to start')}},800)})()}
-  $('#inlist').onclick=function(e){var b=e.target.closest('.r');if(!b)return;startTap(+b.dataset.m)};
+  function tkClick(e){
+    if(e.target.closest('.tk-head')){tkOpen=!tkOpen;tkRedraw();return true}
+    var t=e.target.closest('.tk');if(t){if(ready){skips=0;shufIdx=+t.dataset.k;shufOwn=true;player.playVideoAt(+t.dataset.k);tkCur=+t.dataset.k;tkRedraw()}return true}}
+  $('#inlist').onclick=function(e){if(tkClick(e))return;
+    var b=e.target.closest('.r');if(!b)return;startTap(+b.dataset.m)};
   (function(){
     var r=new XMLHttpRequest();r.open('GET','playlists.json?'+Date.now());r.timeout=15000;
     r.onload=function(){if(r.status!==200)return;var list;try{list=JSON.parse(r.responseText)}catch(e){toast('playlists.json has a typo');return}
       myList=(list||[]).map(function(p){var l=p.link||'';return {name:p.name||'',list:plId(l),v:vidOf(l)||((/youtu\.be\/([\w-]{11})/.exec(l)||[])[1]||'')}}).filter(function(x){return x.list||x.v});
       /* titles: remembered ones first, then look up the rest (noembed.com needs no key) */
-      var TT={};try{TT=JSON.parse(localStorage.getItem('titles')||'{}')}catch(e){}
       function setTitle(v,t){TT[v]=t;try{localStorage.setItem('titles',JSON.stringify(TT))}catch(e){}
         myList.forEach(function(x){if(x.v===v&&!x.fixed)x.name=(x.list?'Mix – ':'')+t});drawInline();if(listOpen)drawList()}
       myList.forEach(function(x){x.fixed=!!x.name;if(!x.name&&x.v&&TT[x.v])x.name=(x.list?'Mix – ':'')+TT[x.v]});
