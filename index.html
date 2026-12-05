@@ -668,7 +668,12 @@ button:active{transform:scale(.93)}
     if(night!==lastNight){var first=lastNight===null;lastNight=night;document.documentElement.setAttribute('data-dim',night?'1':'0');
       if(night)goPage(1);else if(!first)goPage(0)}
     /* at night, drift back to the clock after 3 idle minutes on the home screen */
-    else if(night&&curPage()===0&&Date.now()-lastTouch>180000)goPage(1)}
+    else if(night&&curPage()===0&&Date.now()-lastTouch>180000)goPage(1);
+    /* daytime: after 10 idle minutes away from the clock, show the clock (stops the bright cards burning in); a tap brings home back */
+    else if(!night&&curPage()!==1&&Date.now()-lastTouch>600000){autoClock=true;goPage(1)}}
+  var autoClock=false;
+  $('#clockpage').addEventListener('click',function(e){if(autoClock&&!e.target.closest('button,input,a')){autoClock=false;goPage(0)}});
+  pg.addEventListener('scroll',function(){if(curPage()!==1&&Date.now()-lastTouch<3000)autoClock=false},{passive:true});
   var lastTouch=Date.now();['touchstart','mousedown','keydown'].forEach(function(e){document.addEventListener(e,function(){lastTouch=Date.now()},{passive:true})});
   function goPage(i){pg.scrollTo({left:i*pg.clientWidth,behavior:'smooth'})}
   autoDim(); setInterval(autoDim,30000);
